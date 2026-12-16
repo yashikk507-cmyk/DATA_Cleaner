@@ -11,27 +11,49 @@ from cleaner import clean_dataset, profile_dataset, answer_question
 st.set_page_config(page_title="DataPilot | Dataset Intelligence", page_icon="🧭", layout="wide")
 st.markdown("""
 <style>
-.block-container{max-width:1450px;padding-top:1.5rem;padding-bottom:3rem}
-[data-testid="stAppViewContainer"]{background:#080e1b}
-[data-testid="stHeader"]{background:transparent}
-.hero{padding:2rem 2.1rem;border:1px solid #263958;border-radius:22px;background:linear-gradient(115deg,#101e38,#203d67 58%,#17606a);margin-bottom:1.2rem}
-.hero .tag{font-size:.72rem;letter-spacing:2px;text-transform:uppercase;color:#a8c5ff;font-weight:800}
-.hero h1{font-size:2.5rem;letter-spacing:-1.3px;color:white;margin:.3rem 0}
-.hero p{color:#d6e4fa;font-size:1.05rem;margin:0}
-.section{font-size:1.15rem;font-weight:750;margin:.5rem 0 .8rem}
-div[data-testid="stMetric"]{background:#101a2c;border:1px solid #263958;border-radius:14px;padding:13px}
-.insight{background:#111e32;border:1px solid #273b5c;border-left:4px solid #7ea5ff;border-radius:12px;padding:13px 15px;margin:8px 0}
-.muted{color:#aab9d2;font-size:.88rem}
-div[data-testid="stTabs"] button{font-weight:700}
-.stButton>button,.stDownloadButton>button{border-radius:10px;min-height:2.7rem;font-weight:700}
-[data-testid="stFileUploader"]{background:#101a2c;border:1px dashed #536b94;border-radius:15px;padding:12px}
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
+:root{--ink:#17172b;--muted:#74758b;--line:rgba(39,42,76,.10);--violet:#7057f5;--blue:#4e8cff;--mint:#29c7ad}
+html,body,[class*="css"]{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+[data-testid="stAppViewContainer"]{background:radial-gradient(ellipse at 8% 0%,rgba(123,103,255,.10),transparent 34%),radial-gradient(ellipse at 92% 12%,rgba(70,178,255,.10),transparent 30%),#f6f7fc;color:var(--ink)}
+[data-testid="stHeader"]{background:rgba(246,247,252,.72);backdrop-filter:blur(16px)}
+.block-container{max-width:1480px;padding:1.25rem 2rem 4rem}
+[data-testid="stSidebar"]{display:none}
+.hero{position:relative;overflow:hidden;padding:2.8rem 3rem;border:1px solid rgba(255,255,255,.14);border-radius:30px;background:linear-gradient(118deg,#17172f 0%,#28245a 48%,#315e9f 100%);box-shadow:0 24px 70px rgba(36,39,91,.20);margin:.35rem 0 1.8rem;color:white}
+.hero:after{content:"";position:absolute;width:390px;height:390px;right:-85px;top:-185px;border-radius:50%;background:radial-gradient(circle,rgba(143,130,255,.55),rgba(89,170,255,.08) 62%,transparent 70%);pointer-events:none}
+.hero:before{content:"";position:absolute;width:250px;height:250px;right:17%;bottom:-205px;border-radius:50%;border:1px solid rgba(255,255,255,.15);box-shadow:0 0 0 28px rgba(255,255,255,.025),0 0 0 58px rgba(255,255,255,.02)}
+.hero .tag{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid rgba(255,255,255,.20);border-radius:999px;background:rgba(255,255,255,.09);font-size:.68rem;letter-spacing:1.6px;text-transform:uppercase;color:#d8dcff;font-weight:800}
+.hero h1{font-family:'Manrope',sans-serif;font-size:clamp(2.5rem,5vw,4.1rem);line-height:1.04;letter-spacing:-2.8px;color:#fff;margin:1.05rem 0 .7rem;font-weight:800}
+.hero p{max-width:700px;color:#d9def5;font-size:1.06rem;line-height:1.65;margin:0}
+.section{font-family:'Manrope',sans-serif;font-size:1.35rem;font-weight:800;letter-spacing:-.55px;margin:1.6rem 0 .85rem;color:#20203b}
+.muted{color:#777990;font-size:.88rem;line-height:1.55}
+div[data-testid="stMetric"]{background:rgba(255,255,255,.88);border:1px solid rgba(40,43,83,.09);border-radius:19px;padding:18px 19px;box-shadow:0 8px 24px rgba(39,42,76,.045);transition:transform .2s ease,box-shadow .2s ease}
+div[data-testid="stMetric"]:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(39,42,76,.09)}
+[data-testid="stMetricLabel"]{color:#777990;font-weight:650}
+[data-testid="stMetricValue"]{color:#242341;font-family:'Manrope',sans-serif;font-weight:800;letter-spacing:-1px}
+.insight{background:rgba(255,255,255,.86);border:1px solid rgba(40,43,83,.09);border-left:4px solid #7965f5;border-radius:16px;padding:15px 17px;margin:9px 0;box-shadow:0 7px 22px rgba(39,42,76,.035);color:#292943}
+div[data-testid="stTabs"]{background:rgba(255,255,255,.65);border:1px solid rgba(40,43,83,.08);border-radius:20px;padding:9px 12px 14px;box-shadow:0 8px 25px rgba(39,42,76,.035)}
+div[data-testid="stTabs"] button{font-weight:700;border-radius:12px;padding:10px 14px;color:#74758b}
+div[data-testid="stTabs"] button[aria-selected="true"]{background:#eeeaff;color:#5e49dc}
+.stButton>button,.stDownloadButton>button{border:0;border-radius:13px;min-height:2.85rem;font-weight:750;background:linear-gradient(105deg,#7057f5,#4d83ed);color:white;box-shadow:0 8px 18px rgba(101,83,230,.19);transition:transform .18s ease,box-shadow .18s ease}
+.stButton>button:hover,.stDownloadButton>button:hover{border:0;color:white;transform:translateY(-2px);box-shadow:0 12px 25px rgba(101,83,230,.27)}
+.stButton>button:focus,.stDownloadButton>button:focus{color:white;border:0}
+[data-testid="stFileUploader"]{background:rgba(255,255,255,.88);border:1.5px dashed #b8b4ed;border-radius:18px;padding:15px;box-shadow:0 8px 24px rgba(39,42,76,.04)}
+[data-testid="stFileUploader"] section{background:transparent}
+[data-testid="stFileUploader"] button{border-radius:10px}
+.stTextInput input,.stTextArea textarea,.stSelectbox div[data-baseweb="select"]>div,.stNumberInput input{border-radius:12px!important;border-color:#dedff0!important;background:rgba(255,255,255,.92)!important}
+.stTextInput input:focus,.stTextArea textarea:focus{border-color:#8878f6!important;box-shadow:0 0 0 3px rgba(112,87,245,.10)!important}
+[data-testid="stDataFrame"],[data-testid="stTable"]{border:1px solid rgba(40,43,83,.10);border-radius:15px;overflow:hidden}
+[data-testid="stAlert"]{border-radius:14px}
+hr{border-color:rgba(40,43,83,.10)!important}
+footer{visibility:hidden}
+@media(max-width:760px){.block-container{padding:1rem .85rem 2.5rem}.hero{padding:2rem 1.35rem;border-radius:23px}.hero h1{letter-spacing:-1.8px}.hero p{font-size:.96rem}.section{font-size:1.2rem}}
 </style>
 """,unsafe_allow_html=True)
 st.markdown("""
 <div class="hero">
- <div class="tag">Dataset intelligence studio · Free to use</div>
- <h1>🧭 DataPilot</h1>
- <p>Your data analyst. Find hidden issues, understand patterns, ask questions and prepare analysis-ready data.</p>
+ <div class="tag">✦ DATA INTELLIGENCE · YOUR PRIVATE WORKSPACE</div>
+ <h1>Meet your data,<br>in a whole new light.</h1>
+ <p>Clean with confidence. Discover what matters. Turn messy spreadsheets into decision-ready insights — all in one beautifully simple workspace.</p>
 </div>
 """,unsafe_allow_html=True)
 
@@ -112,7 +134,7 @@ with left:
 with right:
     st.markdown("#### Completeness by column")
     chart=profile["missing_by_column"].sort_values("missing_pct",ascending=True)
-    fig=px.bar(chart,x="missing_pct",y="column",orientation="h",title="Missing data (%)",template="plotly_dark")
+    fig=px.bar(chart,x="missing_pct",y="column",orientation="h",title="Missing data (%)",template="plotly_white")
     fig.update_layout(height=300,margin=dict(l=5,r=5,t=40,b=5),paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)")
     st.plotly_chart(fig,use_container_width=True)
 
@@ -143,16 +165,16 @@ with t2:
     if numeric:
         chosen=st.selectbox("Choose a numeric field",numeric,key="num_chart")
         chart_type=st.selectbox("Visualise",["Distribution","Box plot","Trend by row order"],key="chart_type")
-        if chart_type=="Distribution": fig=px.histogram(df,x=chosen,nbins=35,title=f"Distribution of {chosen}",template="plotly_dark")
-        elif chart_type=="Box plot": fig=px.box(df,y=chosen,title=f"Spread and unusual values: {chosen}",template="plotly_dark")
+        if chart_type=="Distribution": fig=px.histogram(df,x=chosen,nbins=35,title=f"Distribution of {chosen}",template="plotly_white")
+        elif chart_type=="Box plot": fig=px.box(df,y=chosen,title=f"Spread and unusual values: {chosen}",template="plotly_white")
         else:
             temp=df[[chosen]].reset_index()
-            fig=px.line(temp,x="index",y=chosen,title=f"{chosen} across row order",template="plotly_dark")
+            fig=px.line(temp,x="index",y=chosen,title=f"{chosen} across row order",template="plotly_white")
         st.plotly_chart(fig,use_container_width=True)
     if categorical:
         cat=st.selectbox("Explore category distribution",categorical,key="cat_chart")
         counts=df[cat].astype("string").fillna("(Missing)").value_counts().head(15).rename_axis(str(cat)).reset_index(name="records")
-        fig=px.bar(counts,x=str(cat),y="records",title=f"Most common values in {cat}",template="plotly_dark")
+        fig=px.bar(counts,x=str(cat),y="records",title=f"Most common values in {cat}",template="plotly_white")
         st.plotly_chart(fig,use_container_width=True)
     if len(numeric)>=2:
         st.markdown("**Numeric correlation map**")
