@@ -1,242 +1,203 @@
-"""Data Cleaner AI — professional, free, local-rule-based data assistant."""
+"""DataPilot — a free dataset intelligence studio. No paid AI/API required."""
 from __future__ import annotations
-
-import io
-import json
+import io, json
 from datetime import datetime, timezone
 from pathlib import Path
-
 import pandas as pd
 import plotly.express as px
 import streamlit as st
+from cleaner import clean_dataset, profile_dataset, answer_question
 
-from cleaner import clean_dataset, profile_dataset
-
-st.set_page_config(page_title="Data Cleaner AI", page_icon="🧠", layout="wide")
-
+st.set_page_config(page_title="DataPilot | Dataset Intelligence", page_icon="🧭", layout="wide")
 st.markdown("""
 <style>
-:root { --accent:#6d8cff; }
-.block-container {max-width: 1500px; padding-top: 2rem; padding-bottom: 3rem;}
-[data-testid="stAppViewContainer"] {background: #0b1020;}
-[data-testid="stHeader"] {background: transparent;}
-.hero {padding: 1.8rem 2rem; border:1px solid #263452; border-radius:22px;
-background:linear-gradient(120deg,#172544 0%,#263e70 58%,#24566a 100%); margin-bottom:1.2rem;}
-.hero h1 {font-size:2.35rem; color:#fff; margin:0; letter-spacing:-1px;}
-.hero p {color:#d4def4; margin:.5rem 0 0; font-size:1.05rem;}
-.eyebrow {color:#9eb6ff; text-transform:uppercase; letter-spacing:2px; font-size:.72rem; font-weight:700;}
-.section {font-size:1.15rem; font-weight:700; margin:.35rem 0 .8rem;}
-.panel {background:#111a2e; border:1px solid #263452; border-radius:16px; padding:1rem 1.1rem;}
-.insight {background:#14243a; border-left:4px solid #7da2ff; border-radius:10px; padding:.85rem 1rem; margin:.45rem 0;}
-.small-muted {color:#9eabc5; font-size:.88rem;}
-div[data-testid="stMetric"] {background:#111a2e; border:1px solid #263452; padding:14px; border-radius:14px;}
-div[data-testid="stTabs"] button {font-weight:650;}
-.stButton>button, .stDownloadButton>button {border-radius:10px; min-height:2.8rem; font-weight:650;}
-[data-testid="stFileUploader"] {background:#111a2e; border:1px dashed #52658c; border-radius:14px; padding:.8rem;}
+.block-container{max-width:1450px;padding-top:1.5rem;padding-bottom:3rem}
+[data-testid="stAppViewContainer"]{background:#080e1b}
+[data-testid="stHeader"]{background:transparent}
+.hero{padding:2rem 2.1rem;border:1px solid #263958;border-radius:22px;background:linear-gradient(115deg,#101e38,#203d67 58%,#17606a);margin-bottom:1.2rem}
+.hero .tag{font-size:.72rem;letter-spacing:2px;text-transform:uppercase;color:#a8c5ff;font-weight:800}
+.hero h1{font-size:2.5rem;letter-spacing:-1.3px;color:white;margin:.3rem 0}
+.hero p{color:#d6e4fa;font-size:1.05rem;margin:0}
+.section{font-size:1.15rem;font-weight:750;margin:.5rem 0 .8rem}
+div[data-testid="stMetric"]{background:#101a2c;border:1px solid #263958;border-radius:14px;padding:13px}
+.insight{background:#111e32;border:1px solid #273b5c;border-left:4px solid #7ea5ff;border-radius:12px;padding:13px 15px;margin:8px 0}
+.muted{color:#aab9d2;font-size:.88rem}
+div[data-testid="stTabs"] button{font-weight:700}
+.stButton>button,.stDownloadButton>button{border-radius:10px;min-height:2.7rem;font-weight:700}
+[data-testid="stFileUploader"]{background:#101a2c;border:1px dashed #536b94;border-radius:15px;padding:12px}
 </style>
-""", unsafe_allow_html=True)
-
+""",unsafe_allow_html=True)
 st.markdown("""
 <div class="hero">
-  <div class="eyebrow">Intelligent data workspace</div>
-  <h1>🧠 Data Cleaner AI</h1>
-  <p>Understand messy data, get clear recommendations, clean with confidence, and export a quality-ready dataset.</p>
+ <div class="tag">Dataset intelligence studio · Free to use</div>
+ <h1>🧭 DataPilot</h1>
+ <p>Your data analyst. Find hidden issues, understand patterns, ask questions and prepare analysis-ready data.</p>
 </div>
-""", unsafe_allow_html=True)
+""",unsafe_allow_html=True)
 
-def read_data(upload):
-    name = upload.name.lower()
-    raw = upload.getvalue()
+def load_file(file):
+    raw=file.getvalue(); name=file.name.lower()
     if name.endswith(".csv"):
-        for enc in ("utf-8", "utf-8-sig", "cp1252", "latin-1"):
-            try:
-                return pd.read_csv(io.BytesIO(raw), encoding=enc)
-            except UnicodeDecodeError:
-                continue
-        raise ValueError("Could not decode this CSV. Please save it as UTF-8.")
-    if name.endswith(".xlsx"):
-        return pd.read_excel(io.BytesIO(raw), engine="openpyxl")
-    if name.endswith(".xls"):
-        return pd.read_excel(io.BytesIO(raw))
-    if name.endswith(".json"):
-        return pd.read_json(io.BytesIO(raw))
-    raise ValueError("Supported formats: CSV, XLSX, XLS and JSON.")
+        for enc in ("utf-8","utf-8-sig","cp1252","latin-1"):
+            try: return pd.read_csv(io.BytesIO(raw),encoding=enc)
+            except UnicodeDecodeError: pass
+        raise ValueError("Unable to decode this CSV.")
+    if name.endswith(".xlsx"): return pd.read_excel(io.BytesIO(raw),engine="openpyxl")
+    if name.endswith(".xls"): return pd.read_excel(io.BytesIO(raw))
+    if name.endswith(".json"): return pd.read_json(io.BytesIO(raw))
+    raise ValueError("Supported: CSV, XLSX, XLS, JSON.")
 
-def excel_bytes(df):
-    buffer = io.BytesIO()
-    with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
-        df.to_excel(writer, index=False, sheet_name="Cleaned Data")
-    return buffer.getvalue()
+def excel_export(df, profile, report):
+    b=io.BytesIO()
+    with pd.ExcelWriter(b,engine="openpyxl") as w:
+        df.to_excel(w,index=False,sheet_name="Data")
+        profile["column_profile"].to_excel(w,index=False,sheet_name="Column Profile")
+        profile["outlier_summary"].to_excel(w,index=False,sheet_name="Outliers")
+        pd.DataFrame({"Action":report["changes"]}).to_excel(w,index=False,sheet_name="Cleaning Log")
+    return b.getvalue()
 
-def assistant_insights(df):
-    rows, cols = df.shape
-    missing = int(df.isna().sum().sum())
-    duplicate = int(df.duplicated().sum())
-    empty_rows = int(df.isna().all(axis=1).sum())
-    text_cols = df.select_dtypes(include=["object", "string"]).columns.tolist()
-    numeric_cols = df.select_dtypes(include="number").columns.tolist()
-    constant_cols = [str(c) for c in df.columns if df[c].nunique(dropna=False) <= 1]
-    suggestions = []
-    if missing:
-        suggestions.append(( "Missing values", f"{missing:,} missing cells detected. Review columns with high missingness and choose a fill or removal strategy.", "Review missing values"))
-    if duplicate:
-        suggestions.append(("Duplicate records", f"{duplicate:,} duplicate rows detected. Removing exact duplicates may prevent double counting.", "Remove duplicates"))
-    if text_cols:
-        suggestions.append(("Text consistency", f"{len(text_cols)} text columns can be standardised for whitespace and inconsistent casing.", "Standardise text"))
-    if numeric_cols:
-        suggestions.append(("Numeric outliers", f"{len(numeric_cols)} numeric columns are available for IQR-based outlier screening. Outliers are flags, not necessarily errors.", "Review outliers"))
-    if constant_cols:
-        suggestions.append(("Constant columns", "These columns contain only one distinct value: " + ", ".join(constant_cols[:8]) + ". Consider whether they add analytical value.", "Inspect columns"))
-    if empty_rows:
-        suggestions.append(("Empty records", f"{empty_rows:,} completely empty rows can be removed safely.", "Remove empty rows"))
-    if not suggestions:
-        suggestions.append(("Healthy dataset", "No obvious missing values or exact duplicate rows were detected. Review the column profile before analysis.", "View profile"))
-    return suggestions
-
-# All controls are intentionally in the main page, directly below the title.
-st.markdown('<div class="section">01 · Bring in your data</div>', unsafe_allow_html=True)
-up_col, demo_col, info_col = st.columns([2.2, 1, 1.25], vertical_alignment="center")
-with up_col:
-    uploaded = st.file_uploader("Upload a dataset", type=["csv", "xlsx", "xls", "json"], label_visibility="visible")
-with demo_col:
-    use_sample = st.button("✨ Try demo dataset", use_container_width=True)
-with info_col:
-    st.markdown('<div class="small-muted">CSV · Excel · JSON<br/>No API key or paid AI service required.</div>', unsafe_allow_html=True)
-
-if "demo_mode" not in st.session_state:
-    st.session_state.demo_mode = False
-if use_sample:
-    st.session_state.demo_mode = True
-if uploaded is not None:
-    st.session_state.demo_mode = False
-
-raw_df, source_name = None, None
+# Controls live in the main page, never in a sidebar.
+st.markdown('<div class="section">Start with your dataset</div>',unsafe_allow_html=True)
+u,d,privacy=st.columns([2.1,1,1.2],vertical_alignment="center")
+with u: upload=st.file_uploader("Drop a CSV, Excel or JSON file",type=["csv","xlsx","xls","json"])
+with d: demo=st.button("✨ Explore demo data",use_container_width=True)
+with privacy: st.markdown('<div class="muted">Local analysis logic<br/>No API key · No paid AI<br/>CSV · XLSX · XLS · JSON</div>',unsafe_allow_html=True)
+if "demo" not in st.session_state: st.session_state.demo=False
+if demo: st.session_state.demo=True
+if upload is not None: st.session_state.demo=False
+df=None; source="demo_sales.csv"
 try:
-    if uploaded is not None:
-        raw_df, source_name = read_data(uploaded), uploaded.name
-    elif st.session_state.demo_mode:
-        sample_path = Path(__file__).parent / "sample_messy_data.csv"
-        if sample_path.exists():
-            raw_df, source_name = pd.read_csv(sample_path), sample_path.name
+    if upload is not None: df=load_file(upload); source=upload.name
+    elif st.session_state.demo:
+        p=Path(__file__).parent/"sample_messy_data.csv"
+        if p.exists(): df=pd.read_csv(p)
         else:
-            raw_df = pd.DataFrame({
-                "Customer Name":["  aman ","RITA","Aman","Meera",None],
-                "Amount":["₹1,200","500","₹1,200","2,400",None],
-                "Order Date":["05-10-2026","06-10-2026","05-10-2026","08-10-2026",None],
-                "City":["Delhi","Mumbai","Delhi","Pune",None],
-            })
-            source_name = "demo_dataset.csv"
-except Exception as exc:
-    st.error(f"Unable to read this file: {exc}")
+            df=pd.DataFrame({"Customer":[" aman ","RITA","Aman","Meera","Karan","Rita"],"City":["Delhi","Mumbai","Delhi","Pune","Delhi","Mumbai"],"Sales":["1200","500","1200","2400","99999",None],"Orders":[2,1,2,3,90,1],"Order Date":["2026-01-01","2026-01-02","2026-01-01","2026-01-04","2026-01-05",None]})
+except Exception as e:
+    st.error(f"Could not read file: {e}"); st.stop()
+if df is None:
+    st.markdown('<div class="insight"><b>What DataPilot does</b><br/><span class="muted">Unlike a basic cleaner, DataPilot profiles your dataset, detects quality risks, flags statistical outliers, explains patterns, answers common data questions and exports a documented cleaning workflow.</span></div>',unsafe_allow_html=True)
     st.stop()
-
-if raw_df is None:
-    st.markdown('<div class="panel"><b>Your workspace is ready.</b><br/><span class="small-muted">Upload a file or try the demo dataset to unlock profiling, recommendations, cleaning and exports.</span></div>', unsafe_allow_html=True)
-    st.stop()
-if raw_df.empty or raw_df.shape[1] == 0:
-    st.warning("This file has no usable rows or columns.")
-    st.stop()
-if raw_df.shape[1] > 500:
-    st.warning("This dataset has more than 500 columns. Performance may be reduced.")
-
-profile = profile_dataset(raw_df)
-insights = assistant_insights(raw_df)
-
-st.markdown('<div class="section">02 · Dataset intelligence</div>', unsafe_allow_html=True)
-m1,m2,m3,m4,m5 = st.columns(5)
-m1.metric("Records", f"{len(raw_df):,}")
-m2.metric("Columns", f"{raw_df.shape[1]:,}")
-m3.metric("Missing cells", f"{profile['missing_cells']:,}")
-m4.metric("Duplicate rows", f"{profile['duplicate_rows']:,}")
-m5.metric("Memory", f"{profile['memory_mb']:.2f} MB")
-st.caption(f"Analysing **{source_name}** · {raw_df.shape[0]:,} rows × {raw_df.shape[1]:,} columns")
-
-left, right = st.columns([1.3, 1], gap="large")
+if df.empty or df.shape[1]==0: st.error("This file has no usable data."); st.stop()
+if len(df)>500000: st.warning("Large dataset: analysis may take longer on free hosting.")
+# Avoid duplicate column labels causing ambiguous pandas operations.
+if df.columns.duplicated().any():
+    df.columns=[f"{c}_{i+1}" if list(df.columns).count(c)>1 else c for i,c in enumerate(df.columns)]
+profile=profile_dataset(df)
+st.caption(f"Analysing **{source}** · {len(df):,} rows × {df.shape[1]:,} columns")
+st.markdown('<div class="section">Your dataset at a glance</div>',unsafe_allow_html=True)
+a,b,c,d,e=st.columns(5)
+a.metric("Rows",f"{len(df):,}"); b.metric("Columns",f"{df.shape[1]:,}")
+c.metric("Completeness",f"{profile['completeness']:.1f}%")
+d.metric("Duplicate rows",f"{profile['duplicate_rows']:,}")
+e.metric("Potential outliers",f"{int(profile['outlier_summary']['outliers'].sum()) if not profile['outlier_summary'].empty else 0:,}")
+# Deterministic, explainable findings.
+findings=[]
+if profile["missing_cells"]:
+    worst=profile["missing_by_column"].sort_values("missing",ascending=False).iloc[0]
+    findings.append(("🔴 Data gaps",f"{profile['missing_cells']:,} missing cells. Most affected: {worst['column']} ({int(worst['missing'])} missing; {worst['missing_pct']:.1f}%).","Review missing-value strategy"))
+if profile["duplicate_rows"]:
+    findings.append(("🟠 Repeated records",f"{profile['duplicate_rows']:,} exact duplicate rows may inflate counts or totals.","Review duplicate removal"))
+if not profile["outlier_summary"].empty and profile["outlier_summary"]["outliers"].sum():
+    top=profile["outlier_summary"].sort_values("outliers",ascending=False).iloc[0]
+    findings.append(("🟡 Unusual numeric values",f"{int(top['outliers'])} potential outliers in {top['column']}. These are statistical flags, not necessarily errors.","Investigate before changing"))
+if profile["constant_columns"]:
+    findings.append(("🔵 Low-information columns","Constant columns: "+", ".join(profile["constant_columns"][:8]),"Consider removing if not needed"))
+if not findings: findings.append(("🟢 No major issues detected","No missing cells, exact duplicates or obvious IQR outliers were detected by these checks.","Continue to explore"))
+left,right=st.columns([1.2,1],gap="large")
 with left:
-    st.markdown("#### 🧠 Data Assistant")
-    st.caption("Dataset-specific recommendations generated from transparent local analysis — no external AI API.")
-    for title, detail, _ in insights:
-        st.markdown(f'<div class="insight"><b>{title}</b><br/><span class="small-muted">{detail}</span></div>', unsafe_allow_html=True)
+    st.markdown("#### 🧠 Analyst findings")
+    for title,detail,_ in findings:
+        st.markdown(f'<div class="insight"><b>{title}</b><br/><span class="muted">{detail}</span></div>',unsafe_allow_html=True)
 with right:
-    st.markdown("#### Data health snapshot")
-    completeness = 100.0 if raw_df.size == 0 else max(0, (1 - profile["missing_cells"] / raw_df.size) * 100)
-    st.metric("Completeness before cleaning", f"{completeness:.1f}%")
-    if profile["missing_by_column"]["missing"].sum() > 0:
-        miss = profile["missing_by_column"].sort_values("missing", ascending=False)
-        miss = miss[miss["missing"] > 0]
-        fig = px.bar(miss, x="column", y="missing", template="plotly_dark", title="Missing values by column")
-        fig.update_layout(margin=dict(l=8,r=8,t=45,b=8), height=260, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
-        st.plotly_chart(fig, use_container_width=True)
-    else:
-        st.success("No missing values detected.")
+    st.markdown("#### Completeness by column")
+    chart=profile["missing_by_column"].sort_values("missing_pct",ascending=True)
+    fig=px.bar(chart,x="missing_pct",y="column",orientation="h",title="Missing data (%)",template="plotly_dark")
+    fig.update_layout(height=300,margin=dict(l=5,r=5,t=40,b=5),paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)")
+    st.plotly_chart(fig,use_container_width=True)
 
-st.markdown('<div class="section">03 · Configure your cleaning plan</div>', unsafe_allow_html=True)
-c1,c2,c3 = st.columns(3)
-with c1:
-    text_case_label = st.selectbox("Text standardisation", ["Trim and normalise spaces", "Lowercase", "Title Case", "UPPERCASE"])
-    text_case = {"Trim and normalise spaces":None,"Lowercase":"lower","Title Case":"title","UPPERCASE":"upper"}[text_case_label]
-with c2:
-    missing_label = st.selectbox("Missing-value strategy", ["Keep missing values", "Fill numeric mean / text mode", "Drop rows with missing values", "Drop columns with missing values", "Fill with custom value"])
-    fill_value = st.text_input("Custom replacement value", "Unknown", disabled=missing_label != "Fill with custom value")
-with c3:
-    outlier_label = st.selectbox("Numeric outlier strategy", ["Keep and flag only", "Clip to IQR limits", "Remove rows with outliers"])
-    duplicates = st.checkbox("Remove exact duplicate rows", value=True)
-    convert_types = st.checkbox("Auto-detect dates and numeric text", value=True)
-    remove_empty = st.checkbox("Remove completely empty rows", value=True)
+st.markdown('<div class="section">Ask your data</div>',unsafe_allow_html=True)
+st.caption("Ask common questions in plain English. Answers are computed from your uploaded dataset locally; no external AI model is used.")
+qcol,askcol=st.columns([4,1])
+with qcol: question=st.text_input("Your question",placeholder="e.g. What is the average sales? Which columns have missing values?")
+with askcol:
+    st.write(""); ask=st.button("Ask DataPilot",type="primary",use_container_width=True)
+if ask:
+    st.markdown(f'<div class="insight">{answer_question(df,question)}</div>',unsafe_allow_html=True)
+st.caption("Try: How many rows? · Show missing values · Any duplicates? · What is the average revenue? · Show correlations")
 
-missing_map = {
-    "Keep missing values":"keep",
-    "Fill numeric mean / text mode":"fill_mean",
-    "Drop rows with missing values":"drop_rows",
-    "Drop columns with missing values":"drop_columns",
-    "Fill with custom value":"fill_value",
-}
-outlier_map = {"Keep and flag only":"keep","Clip to IQR limits":"clip","Remove rows with outliers":"remove"}
-
-clean_df, report = clean_dataset(
-    raw_df, text_case=text_case, drop_duplicates=duplicates,
-    missing_strategy=missing_map[missing_label], fill_value=fill_value,
-    convert_types=convert_types, remove_empty_rows=remove_empty,
-    outlier_strategy=outlier_map[outlier_label],
-)
-
-st.markdown('<div class="section">04 · Results and export</div>', unsafe_allow_html=True)
-r1,r2,r3,r4 = st.columns(4)
-r1.metric("Cleaned records", f"{report['rows_out']:,}", delta=f"{report['rows_out']-report['rows_in']:+,}")
-r2.metric("Duplicates removed", f"{report['duplicates_removed']:,}")
-r3.metric("Missing cells remaining", f"{report['missing_after']:,}")
-r4.metric("Final completeness", f"{report['quality_score']:.1f}%")
-tab1,tab2,tab3,tab4 = st.tabs(["✨ Cleaned dataset", "↔️ Before & after", "🔎 Column intelligence", "🧾 Audit report"])
-with tab1:
-    st.dataframe(clean_df, use_container_width=True, hide_index=True, height=420)
-    d1,d2 = st.columns(2)
-    with d1:
-        st.download_button("⬇️ Download cleaned CSV", clean_df.to_csv(index=False).encode("utf-8-sig"), file_name=f"{Path(source_name).stem}_cleaned.csv", mime="text/csv", use_container_width=True)
-    with d2:
-        st.download_button("📗 Download cleaned Excel", excel_bytes(clean_df), file_name=f"{Path(source_name).stem}_cleaned.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True)
-with tab2:
-    b1,b2 = st.columns(2)
-    with b1:
-        st.markdown("**Original dataset**")
-        st.dataframe(raw_df, use_container_width=True, hide_index=True, height=380)
-    with b2:
-        st.markdown("**Cleaned dataset**")
-        st.dataframe(clean_df, use_container_width=True, hide_index=True, height=380)
-with tab3:
-    st.markdown("**Column-level quality profile**")
-    st.dataframe(report["column_summary"], use_container_width=True, hide_index=True)
+st.markdown('<div class="section">Explore your data</div>',unsafe_allow_html=True)
+t1,t2,t3,t4=st.tabs(["📋 Column intelligence","📈 Discover patterns","🧹 Clean & prepare","📦 Export & audit"])
+with t1:
+    st.markdown("**Column dictionary** — type, completeness, uniqueness and example values.")
+    st.dataframe(profile["column_profile"],use_container_width=True,hide_index=True)
     if not profile["numeric_summary"].empty:
         st.markdown("**Numeric statistics**")
-        st.dataframe(profile["numeric_summary"], use_container_width=True, hide_index=True)
-with tab4:
-    for change in report["changes"]:
-        st.write("✓", change)
-    audit = {
-        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "source_file": source_name,
-        "settings": {"text_case":text_case,"missing_strategy":missing_map[missing_label],"remove_duplicates":duplicates,"convert_types":convert_types,"outlier_strategy":outlier_map[outlier_label]},
-        "report": {k:v for k,v in report.items() if k != "column_summary"},
-        "assistant_recommendations": [{"title":x[0],"detail":x[1]} for x in insights],
-    }
-    st.download_button("Download full audit report (JSON)", json.dumps(audit, indent=2, default=str), file_name=f"{Path(source_name).stem}_quality_report.json", mime="application/json")
-st.caption("Privacy-first design: files are processed in your active app session. This demo does not send data to an external AI API. Avoid uploading confidential or regulated information to a public hosted app.")
+        st.dataframe(profile["numeric_summary"],use_container_width=True,hide_index=True)
+    if not profile["outlier_summary"].empty:
+        st.markdown("**Potential outlier scan (IQR rule)**")
+        st.dataframe(profile["outlier_summary"],use_container_width=True,hide_index=True)
+with t2:
+    numeric=df.select_dtypes(include="number").columns.tolist()
+    categorical=[c for c in df.columns if (df[c].dtype=="object" or str(df[c].dtype)=="category") and df[c].nunique(dropna=True)<=40]
+    if numeric:
+        chosen=st.selectbox("Choose a numeric field",numeric,key="num_chart")
+        chart_type=st.selectbox("Visualise",["Distribution","Box plot","Trend by row order"],key="chart_type")
+        if chart_type=="Distribution": fig=px.histogram(df,x=chosen,nbins=35,title=f"Distribution of {chosen}",template="plotly_dark")
+        elif chart_type=="Box plot": fig=px.box(df,y=chosen,title=f"Spread and unusual values: {chosen}",template="plotly_dark")
+        else:
+            temp=df[[chosen]].reset_index()
+            fig=px.line(temp,x="index",y=chosen,title=f"{chosen} across row order",template="plotly_dark")
+        st.plotly_chart(fig,use_container_width=True)
+    if categorical:
+        cat=st.selectbox("Explore category distribution",categorical,key="cat_chart")
+        counts=df[cat].astype("string").fillna("(Missing)").value_counts().head(15).rename_axis(str(cat)).reset_index(name="records")
+        fig=px.bar(counts,x=str(cat),y="records",title=f"Most common values in {cat}",template="plotly_dark")
+        st.plotly_chart(fig,use_container_width=True)
+    if len(numeric)>=2:
+        st.markdown("**Numeric correlation map**")
+        corr=df[numeric].corr(numeric_only=True)
+        fig=px.imshow(corr,text_auto=".2f",aspect="auto",color_continuous_scale="RdBu_r",zmin=-1,zmax=1,title="Correlation (not causation)")
+        st.plotly_chart(fig,use_container_width=True)
+    if not numeric and not categorical: st.info("No suitable numeric or categorical columns were found for charts.")
+with t3:
+    st.markdown("**Choose transformations. Nothing is changed in your original upload.**")
+    x1,x2,x3=st.columns(3)
+    with x1:
+        case_label=st.selectbox("Text formatting",["Trim spaces only","Lowercase","Title Case","UPPERCASE"])
+    with x2:
+        miss_label=st.selectbox("Missing values",["Keep as-is","Fill numeric mean / text mode","Drop incomplete rows","Drop columns containing missing values","Fill with custom value"])
+        custom=st.text_input("Custom fill value","Unknown",disabled=miss_label!="Fill with custom value")
+    with x3:
+        out_label=st.selectbox("Outliers",["Keep (recommended)","Clip to IQR bounds","Remove rows containing outliers"])
+        dedup=st.checkbox("Remove exact duplicate rows",True)
+        conv=st.checkbox("Convert numeric-looking text",True)
+        empty=st.checkbox("Remove completely empty rows",True)
+    case={"Trim spaces only":None,"Lowercase":"lower","Title Case":"title","UPPERCASE":"upper"}[case_label]
+    missing={"Keep as-is":"keep","Fill numeric mean / text mode":"fill_mean","Drop incomplete rows":"drop_rows","Drop columns containing missing values":"drop_columns","Fill with custom value":"fill_value"}[miss_label]
+    outlier={"Keep (recommended)":"keep","Clip to IQR bounds":"clip","Remove rows containing outliers":"remove"}[out_label]
+    cleaned,report=clean_dataset(df,text_case=case,drop_duplicates=dedup,missing_strategy=missing,fill_value=custom,convert_types=conv,remove_empty_rows=empty,outlier_strategy=outlier)
+    p1,p2,p3,p4=st.columns(4)
+    p1.metric("Rows after",f"{len(cleaned):,}",delta=f"{len(cleaned)-len(df):+,}")
+    p2.metric("Duplicates removed",f"{report['duplicates_removed']:,}")
+    p3.metric("Missing cells left",f"{report['missing_after']:,}")
+    p4.metric("Quality score",f"{report['quality_score']:.1f}%")
+    st.markdown("**What DataPilot changed**")
+    for change in report["changes"]: st.write("✓",change)
+    st.markdown("**Preview cleaned dataset**")
+    st.dataframe(cleaned.head(500),use_container_width=True,hide_index=True)
+with t4:
+    # Reuse the same transformation controls/results from the cleaning tab.
+    st.markdown("**Download your analysis-ready files and transparent audit trail.**")
+    # Recompute defaults safely if user has not visited the cleaning tab.
+    if "cleaned" not in locals():
+        cleaned,report=clean_dataset(df)
+    cleaned_profile=profile_dataset(cleaned)
+    audit={"product":"DataPilot","generated_at_utc":datetime.now(timezone.utc).isoformat(),"source":source,"original_shape":list(df.shape),"cleaned_shape":list(cleaned.shape),"profile":{"completeness":profile["completeness"],"missing_cells":profile["missing_cells"],"duplicate_rows":profile["duplicate_rows"]},"cleaning_log":report["changes"],"limitations":"Findings are deterministic statistical checks, not guarantees of data correctness."}
+    z1,z2,z3=st.columns(3)
+    z1.download_button("⬇️ Cleaned CSV",cleaned.to_csv(index=False).encode("utf-8-sig"),file_name="datapilot_cleaned.csv",mime="text/csv",use_container_width=True)
+    z2.download_button("📗 Excel workbook",excel_export(cleaned,cleaned_profile,report),file_name="datapilot_analysis.xlsx",mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",use_container_width=True)
+    z3.download_button("🧾 JSON audit report",json.dumps(audit,indent=2,default=str),file_name="datapilot_audit.json",mime="application/json",use_container_width=True)
+    st.json(audit)
+st.markdown("---")
+st.markdown('<div class="muted">DataPilot uses local, explainable statistical logic instead of a paid cloud AI API. Uploaded data is processed by this hosted app; avoid uploading confidential or regulated information. Statistical outliers may be valid observations.</div>',unsafe_allow_html=True)
