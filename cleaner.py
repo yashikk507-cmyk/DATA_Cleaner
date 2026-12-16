@@ -43,7 +43,13 @@ def profile_dataset(df: pd.DataFrame) -> dict:
         [[str(k), int(v), round(float(v) / max(len(df), 1) * 100, 2)] for k, v in missing.items()],
         columns=["column", "missing", "missing_pct"],
     )
-    numeric = df.select_dtypes(include="number")
+    numeric = df.select_dtypes(include="number").copy()
+    # Profile numeric-looking text (including currency strings) as numeric too.
+    for col in df.select_dtypes(include=["object", "string"]).columns:
+        parsed = _numeric(df[col])
+        valid = int(df[col].notna().sum())
+        if valid and int(parsed.notna().sum()) >= 0.8 * valid:
+            numeric[col] = parsed
     numeric_summary = numeric.describe().T.copy() if numeric.shape[1] > 0 else pd.DataFrame()
     if numeric_summary.shape[0] > 0:
         numeric_summary.index.name = "column"
