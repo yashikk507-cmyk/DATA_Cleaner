@@ -45,67 +45,6 @@ div[data-testid="stTabs"] button[aria-selected="true"]{background:#eeeaff;color:
 [data-testid="stDataFrame"],[data-testid="stTable"]{border:1px solid rgba(40,43,83,.10);border-radius:15px;overflow:hidden}
 [data-testid="stAlert"]{border-radius:14px}
 hr{border-color:rgba(40,43,83,.10)!important}
-
-/* Contrast and accessibility pass: keep the original premium DataPilot layout. */
-:root{--ink:#111827;--muted:#374151;--line:#D9DEEA;--violet:#5B45E8;--blue:#2563EB;--mint:#087F6E}
-[data-testid="stAppViewContainer"]{color:#111827}
-[data-testid="stMarkdownContainer"],[data-testid="stMarkdownContainer"] p,
-[data-testid="stMarkdownContainer"] li,[data-testid="stMarkdownContainer"] span{color:#1F2937}
-.section{color:#111827}
-.muted{color:#4B5563!important}
-.insight{color:#111827;background:#FFFFFF;border-color:#D8DEEA;border-left-color:#5B45E8}
-.insight .muted{color:#4B5563!important}
-[data-testid="stMetricLabel"]{color:#374151!important}
-[data-testid="stMetricValue"]{color:#111827!important}
-div[data-testid="stTabs"]{background:#FFFFFF;border-color:#D8DEEA}
-div[data-testid="stTabs"] button{color:#374151!important}
-div[data-testid="stTabs"] button[aria-selected="true"]{background:#E9E7FF;color:#3826B8!important}
-.stTextInput input,.stTextArea textarea,.stSelectbox div[data-baseweb="select"]>div,
-.stNumberInput input{color:#111827!important;background:#FFFFFF!important;border-color:#C8D0DF!important}
-.stTextInput input::placeholder,.stTextArea textarea::placeholder{color:#6B7280!important;opacity:1}
-[data-testid="stFileUploader"]{background:#FFFFFF;border-color:#8B83D8}
-[data-testid="stFileUploader"] section,[data-testid="stFileUploader"] small{color:#374151!important}
-[data-testid="stDataFrame"],[data-testid="stTable"]{background:#FFFFFF;border-color:#D8DEEA}
-[data-testid="stCaption"],.stCaption{color:#4B5563!important}
-label,[data-testid="stWidgetLabel"],[data-testid="stWidgetLabel"] p{color:#1F2937!important}
-.stButton>button:focus-visible,.stDownloadButton>button:focus-visible,
-.stTextInput input:focus-visible,.stSelectbox div[data-baseweb="select"]>div:focus-within{
- outline:3px solid #7C72F2!important;outline-offset:2px!important
-}
-[data-testid="stAlert"]{color:#111827}
-
-/* Apple-inspired Clean Lab visual system: quiet surfaces, crisp typography, restrained indigo. */
-:root{--ink:#111827;--muted:#4B5563;--line:#D7DDE7;--violet:#4338CA;--blue:#2563EB;--mint:#087F6E}
-[data-testid="stAppViewContainer"]{background:#F4F6FA!important;color:#111827!important}
-[data-testid="stHeader"]{background:rgba(244,246,250,.96)!important}
-.block-container{max-width:1600px;padding:1.25rem 2rem 3rem}
-.hero{background:#111827!important;background-image:none!important;border:1px solid #273449!important;border-radius:18px!important;padding:26px 30px!important;box-shadow:0 10px 26px rgba(15,23,42,.13)!important;color:#fff!important}
-.hero:before,.hero:after{display:none!important}
-.hero .tag{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.18)!important;color:#C7D2FE!important}
-.hero h1{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;font-size:clamp(2rem,4vw,3.25rem)!important;letter-spacing:-1.8px!important;color:#fff!important}
-.hero p{color:#E5E7EB!important;max-width:760px!important}
-.section{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;color:#111827!important;font-size:1.35rem!important;letter-spacing:-.5px!important}
-.muted{color:#4B5563!important}
-.insight{background:#fff!important;border:1px solid #D7DDE7!important;border-left:4px solid #4338CA!important;border-radius:14px!important;box-shadow:0 2px 8px rgba(15,23,42,.035)!important;color:#111827!important}
-div[data-testid="stMetric"]{background:#fff!important;border:1px solid #D7DDE7!important;border-radius:12px!important;padding:13px 15px!important;box-shadow:0 2px 7px rgba(15,23,42,.035)!important}
-[data-testid="stMetricLabel"]{color:#4B5563!important}
-[data-testid="stMetricValue"]{color:#111827!important;font-weight:800!important}
-div[data-testid="stTabs"]{background:#fff!important;border:1px solid #D7DDE7!important;border-radius:14px!important;box-shadow:0 2px 8px rgba(15,23,42,.035)!important}
-div[data-testid="stTabs"] button{color:#374151!important;font-weight:750!important}
-div[data-testid="stTabs"] button[aria-selected="true"]{color:#312E81!important;background:#EEF2FF!important}
-.stButton>button,.stDownloadButton>button{background:#4338CA!important;background-image:none!important;color:#fff!important;border:1px solid #4338CA!important;border-radius:10px!important;min-height:2.65rem!important;font-weight:750!important;box-shadow:none!important}
-.stButton>button:hover,.stDownloadButton>button:hover{background:#3730A3!important;color:#fff!important;border-color:#3730A3!important;transform:translateY(-1px)}
-.stTextInput input,.stTextArea textarea,.stSelectbox div[data-baseweb="select"]>div,.stNumberInput input{color:#111827!important;background:#fff!important;border:1px solid #C8D0DF!important;border-radius:10px!important}
-.stTextInput input::placeholder,.stTextArea textarea::placeholder{color:#6B7280!important;opacity:1}
-[data-testid="stFileUploader"]{background:#fff!important;border:2px dashed #818CF8!important;border-radius:14px!important;box-shadow:none!important}
-[data-testid="stFileUploader"] section,[data-testid="stFileUploader"] small{color:#374151!important}
-[data-testid="stDataFrame"],[data-testid="stTable"]{background:#fff!important;border:1px solid #D7DDE7!important;border-radius:10px!important}
-[data-testid="stMarkdownContainer"],[data-testid="stMarkdownContainer"] p,[data-testid="stMarkdownContainer"] li{color:#1F2937}
-label,[data-testid="stWidgetLabel"],[data-testid="stWidgetLabel"] p,[data-testid="stCaptionContainer"]{color:#374151!important}
-hr{border-color:#D7DDE7!important}
-.stButton>button:focus-visible,.stDownloadButton>button:focus-visible,button:focus-visible{outline:3px solid #A5B4FC!important;outline-offset:2px!important}
-@media(max-width:760px){.block-container{padding:1rem .85rem 2rem}.hero{padding:22px 20px!important;border-radius:16px!important}.hero h1{letter-spacing:-1.2px!important}}
-
 footer{visibility:hidden}
 @media(max-width:760px){.block-container{padding:1rem .85rem 2.5rem}.hero{padding:2rem 1.35rem;border-radius:23px}.hero h1{letter-spacing:-1.8px}.hero p{font-size:.96rem}.section{font-size:1.2rem}}
 </style>
