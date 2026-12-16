@@ -126,13 +126,13 @@ def apply_action(frame, column, action, value=None):
     out = frame.copy()
     if action == "Trim whitespace":
         if column in out and (out[column].dtype == "object" or str(out[column].dtype).startswith("str")):
-            out[column] = out[column].astype("string").str.strip().str.replace(r"\\s+", " ", regex=True)
+            out[column] = out[column].astype("string").str.strip().str.replace(r"\s+", " ", regex=True)
     elif action == "Fix case":
         if column in out and (out[column].dtype == "object" or str(out[column].dtype).startswith("str")):
             out[column] = out[column].astype("string").str.strip().str.title()
     elif action == "Change type":
         if column in out:
-            parsed = pd.to_numeric(out[column].astype("string").str.replace(r"[^0-9.\\-]", "", regex=True), errors="coerce")
+            parsed = pd.to_numeric(out[column].astype("string").str.replace(r"[^0-9.\-]", "", regex=True), errors="coerce")
             if parsed.notna().sum() > 0:
                 out[column] = parsed
     elif action == "Fill missing with mean":
