@@ -117,7 +117,7 @@ def clean_dataset(
     if convert_types:
         for col in out.select_dtypes(include=["object", "string"]).columns:
             name = str(col).lower()
-            if any(k in name for k in ("amount", "price", "cost", "revenue", "salary", "score", "quantity", "count", "age", "total")):
+            if any(k in name for k in ("amount", "price", "cost", "revenue", "sales", "salary", "score", "quantity", "count", "age", "total", "profit", "income", "balance")):
                 candidate = _numeric(out[col])
                 valid = int(out[col].notna().sum())
                 if valid and int(candidate.notna().sum()) >= .8 * valid:
