@@ -204,8 +204,11 @@ def answer_question(df: pd.DataFrame, question: str) -> str:
     numeric = list(df.select_dtypes(include="number").columns)
     numeric_data = {col: pd.to_numeric(df[col], errors="coerce") for col in numeric}
     for col in df.columns:
-        if col in numeric_data or not (df[col].dtype == "object" or str(df[col].dtype).startswith("string")):
+        if col in numeric_data:
             continue
+        # Pandas 3.x may infer plain text columns as StringDtype (shown as
+        # "str"), not "object" or "string". Try parsing every non-numeric
+        # column; dates/categories naturally fail the 80% numeric threshold.
         parsed = _numeric(df[col])
         valid = int(df[col].notna().sum())
         if valid and int(parsed.notna().sum()) >= 0.8 * valid:
