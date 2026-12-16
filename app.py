@@ -12,41 +12,41 @@ st.set_page_config(page_title="DataPilot | Dataset Intelligence", page_icon="ðŸ§
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
-:root{--ink:#17172b;--muted:#74758b;--line:rgba(39,42,76,.10);--violet:#7057f5;--blue:#4e8cff;--mint:#29c7ad}
-html,body,[class*="css"]{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
-[data-testid="stAppViewContainer"]{background:radial-gradient(ellipse at 8% 0%,rgba(123,103,255,.10),transparent 34%),radial-gradient(ellipse at 92% 12%,rgba(70,178,255,.10),transparent 30%),#f6f7fc;color:var(--ink)}
-[data-testid="stHeader"]{background:rgba(246,247,252,.72);backdrop-filter:blur(16px)}
+:root{color-scheme:dark;--bg:#080d1b;--panel:#111d32;--panel2:#171f31;--text:#f3f4f8;--muted:#9ba3b5;--line:#263650;--red:#d83f52;--blue:#79a5ff}
+html,body,[class*="css"]{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--text)}
+[data-testid="stAppViewContainer"],[data-testid="stMain"]{background:#080d1b!important;color:var(--text)!important}
+[data-testid="stHeader"]{background:rgba(8,13,27,.94);backdrop-filter:blur(14px)}
 .block-container{max-width:1480px;padding:1.25rem 2rem 4rem}
 [data-testid="stSidebar"]{display:none}
-.hero{position:relative;overflow:hidden;padding:2.8rem 3rem;border:1px solid rgba(255,255,255,.14);border-radius:30px;background:linear-gradient(118deg,#17172f 0%,#28245a 48%,#315e9f 100%);box-shadow:0 24px 70px rgba(36,39,91,.20);margin:.35rem 0 1.8rem;color:white}
-.hero:after{content:"";position:absolute;width:390px;height:390px;right:-85px;top:-185px;border-radius:50%;background:radial-gradient(circle,rgba(143,130,255,.55),rgba(89,170,255,.08) 62%,transparent 70%);pointer-events:none}
-.hero:before{content:"";position:absolute;width:250px;height:250px;right:17%;bottom:-205px;border-radius:50%;border:1px solid rgba(255,255,255,.15);box-shadow:0 0 0 28px rgba(255,255,255,.025),0 0 0 58px rgba(255,255,255,.02)}
-.hero .tag{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid rgba(255,255,255,.20);border-radius:999px;background:rgba(255,255,255,.09);font-size:.68rem;letter-spacing:1.6px;text-transform:uppercase;color:#d8dcff;font-weight:800}
-.hero h1{font-family:'Manrope',sans-serif;font-size:clamp(2.5rem,5vw,4.1rem);line-height:1.04;letter-spacing:-2.8px;color:#fff;margin:1.05rem 0 .7rem;font-weight:800}
-.hero p{max-width:700px;color:#d9def5;font-size:1.06rem;line-height:1.65;margin:0}
-.section{font-family:'Manrope',sans-serif;font-size:1.35rem;font-weight:800;letter-spacing:-.55px;margin:1.6rem 0 .85rem;color:#20203b}
-.muted{color:#777990;font-size:.88rem;line-height:1.55}
-div[data-testid="stMetric"]{background:rgba(255,255,255,.88);border:1px solid rgba(40,43,83,.09);border-radius:19px;padding:18px 19px;box-shadow:0 8px 24px rgba(39,42,76,.045);transition:transform .2s ease,box-shadow .2s ease}
-div[data-testid="stMetric"]:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(39,42,76,.09)}
-[data-testid="stMetricLabel"]{color:#777990;font-weight:650}
-[data-testid="stMetricValue"]{color:#242341;font-family:'Manrope',sans-serif;font-weight:800;letter-spacing:-1px}
-.insight{background:rgba(255,255,255,.86);border:1px solid rgba(40,43,83,.09);border-left:4px solid #7965f5;border-radius:16px;padding:15px 17px;margin:9px 0;box-shadow:0 7px 22px rgba(39,42,76,.035);color:#292943}
-div[data-testid="stTabs"]{background:rgba(255,255,255,.65);border:1px solid rgba(40,43,83,.08);border-radius:20px;padding:9px 12px 14px;box-shadow:0 8px 25px rgba(39,42,76,.035)}
-div[data-testid="stTabs"] button{font-weight:700;border-radius:12px;padding:10px 14px;color:#74758b}
-div[data-testid="stTabs"] button[aria-selected="true"]{background:#eeeaff;color:#5e49dc}
-.stButton>button,.stDownloadButton>button{border:0;border-radius:13px;min-height:2.85rem;font-weight:750;background:linear-gradient(105deg,#7057f5,#4d83ed);color:white;box-shadow:0 8px 18px rgba(101,83,230,.19);transition:transform .18s ease,box-shadow .18s ease}
-.stButton>button:hover,.stDownloadButton>button:hover{border:0;color:white;transform:translateY(-2px);box-shadow:0 12px 25px rgba(101,83,230,.27)}
+.hero{position:relative;overflow:hidden;padding:2.5rem 2.7rem;border:1px solid #263a5b;border-radius:25px;background:linear-gradient(118deg,#101a2e 0%,#172b4b 58%,#203e69 100%);box-shadow:0 18px 50px rgba(0,0,0,.24);margin:.35rem 0 1.8rem;color:white}
+.hero:after{content:"";position:absolute;width:360px;height:360px;right:-90px;top:-190px;border-radius:50%;background:radial-gradient(circle,rgba(111,153,255,.34),transparent 68%);pointer-events:none}
+.hero .tag{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid #3a4d6b;border-radius:999px;background:rgba(255,255,255,.06);font-size:.68rem;letter-spacing:1.5px;text-transform:uppercase;color:#cbd8f3;font-weight:800}
+.hero h1{font-family:'Manrope',sans-serif;font-size:clamp(2.3rem,5vw,3.8rem);line-height:1.05;letter-spacing:-2px;color:#fff;margin:1rem 0 .7rem;font-weight:800}
+.hero p{max-width:700px;color:#c3cddd;font-size:1.04rem;line-height:1.65;margin:0}
+.section{font-family:'Manrope',sans-serif;font-size:1.35rem;font-weight:800;letter-spacing:-.45px;margin:1.6rem 0 .85rem;color:#f2f3f7}
+.muted,[data-testid="stCaption"]{color:#9ba3b5!important;font-size:.9rem;line-height:1.6}
+div[data-testid="stMetric"]{background:#111d32;border:1px solid #263a59;border-radius:18px;padding:17px;box-shadow:0 9px 24px rgba(0,0,0,.16)}
+[data-testid="stMetricLabel"]{color:#aeb8ca!important;font-weight:650}
+[data-testid="stMetricValue"]{color:#f4f6fb!important;font-family:'Manrope',sans-serif;font-weight:800}
+.insight{background:#111f35;border:1px solid #294064;border-left:5px solid #79a5ff;border-radius:18px;padding:17px 18px;margin:9px 0;box-shadow:0 7px 22px rgba(0,0,0,.14);color:#f1f3f8}
+div[data-testid="stTabs"]{background:transparent;border-bottom:1px solid #28364b;padding:5px 0 10px}
+div[data-testid="stTabs"] button{font-weight:650;border-radius:10px 10px 0 0;padding:10px 12px;color:#c2c8d3}
+div[data-testid="stTabs"] button[aria-selected="true"]{color:#ed5264;border-bottom:3px solid #ed5264;background:transparent}
+.stButton>button,.stDownloadButton>button{border:0;border-radius:16px;min-height:3rem;font-weight:750;background:#d64052;color:white;box-shadow:0 8px 20px rgba(214,64,82,.18);transition:transform .18s ease,filter .18s ease}
+.stButton>button:hover,.stDownloadButton>button:hover{border:0;color:white;filter:brightness(1.08);transform:translateY(-1px)}
 .stButton>button:focus,.stDownloadButton>button:focus{color:white;border:0}
-[data-testid="stFileUploader"]{background:rgba(255,255,255,.88);border:1.5px dashed #b8b4ed;border-radius:18px;padding:15px;box-shadow:0 8px 24px rgba(39,42,76,.04)}
+[data-testid="stFileUploader"]{background:#111d32;border:1.5px dashed #405579;border-radius:18px;padding:15px}
 [data-testid="stFileUploader"] section{background:transparent}
 [data-testid="stFileUploader"] button{border-radius:10px}
-.stTextInput input,.stTextArea textarea,.stSelectbox div[data-baseweb="select"]>div,.stNumberInput input{border-radius:12px!important;border-color:#dedff0!important;background:rgba(255,255,255,.92)!important}
-.stTextInput input:focus,.stTextArea textarea:focus{border-color:#8878f6!important;box-shadow:0 0 0 3px rgba(112,87,245,.10)!important}
-[data-testid="stDataFrame"],[data-testid="stTable"]{border:1px solid rgba(40,43,83,.10);border-radius:15px;overflow:hidden}
-[data-testid="stAlert"]{border-radius:14px}
-hr{border-color:rgba(40,43,83,.10)!important}
+.stTextInput input,.stTextArea textarea,.stSelectbox div[data-baseweb="select"]>div,.stNumberInput input{border-radius:12px!important;border:1px solid #485064!important;background:#2c2b28!important;color:#f4f4f5!important}
+.stTextInput input::placeholder,.stTextArea textarea::placeholder{color:#a1a1aa!important}
+.stTextInput input:focus,.stTextArea textarea:focus{border-color:#789fff!important;box-shadow:0 0 0 3px rgba(121,165,255,.13)!important}
+[data-testid="stDataFrame"],[data-testid="stTable"]{border:1px solid #3b3b3b;border-radius:15px;overflow:hidden}
+[data-testid="stAlert"]{border-radius:14px;background:#111f35;color:#f4f5f8}
+[data-testid="stMarkdownContainer"] p,[data-testid="stMarkdownContainer"] li{color:inherit}
+hr{border-color:#29364b!important}
 footer{visibility:hidden}
-@media(max-width:760px){.block-container{padding:1rem .85rem 2.5rem}.hero{padding:2rem 1.35rem;border-radius:23px}.hero h1{letter-spacing:-1.8px}.hero p{font-size:.96rem}.section{font-size:1.2rem}}
+@media(max-width:760px){.block-container{padding:1rem .85rem 2.5rem}.hero{padding:1.8rem 1.25rem;border-radius:20px}.hero h1{letter-spacing:-1.5px}.hero p{font-size:.96rem}.section{font-size:1.2rem}}
 </style>
 """,unsafe_allow_html=True)
 st.markdown("""
