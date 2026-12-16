@@ -187,10 +187,14 @@ def profile_dataset(df: pd.DataFrame) -> dict:
     # Build these tables explicitly rather than relying on reset_index(names=...),
     # which can behave differently across pandas versions.
     missing_series = df.isna().sum()
-    missing_by_column = pd.DataFrame({
-        "column": [str(column) for column in missing_series.index],
-        "missing": missing_series.to_numpy(dtype="int64"),
-    })
+    missing_rows = [
+        [str(column), int(count)]
+        for column, count in missing_series.items()
+    ]
+    missing_by_column = pd.DataFrame(
+        missing_rows,
+        columns=["column", "missing"],
+    )
 
     if numeric.empty:
         numeric_summary = pd.DataFrame()
