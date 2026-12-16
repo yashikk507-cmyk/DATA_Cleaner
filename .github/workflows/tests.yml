@@ -14,5 +14,7 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
+      - name: Check Python syntax
+        run: python -m py_compile app.py cleaner.py
       - name: Run unit tests
         run: PYTHONPATH=. pytest -q
