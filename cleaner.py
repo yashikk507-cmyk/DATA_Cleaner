@@ -238,8 +238,7 @@ def answer_question(df: pd.DataFrame, question: str) -> str:
             return "Great news: no missing cells were detected."
         return "Missing values by column:\n" + "\n".join(f"- **{k}**: {int(v):,} ({v/max(len(df),1)*100:.1f}%)" for k, v in m.items())
     if any(w in q for w in ("average", "mean", "avg", "median", "total", "sum")):
-        candidates = [c for c in numeric if str(c).lower() in q]
-        col = candidates[0] if candidates else (numeric[0] if len(numeric) == 1 else None)
+        col = choose_numeric_column()
         if col is None:
             return "Which numeric column should I analyse? Available columns: " + ", ".join(map(str, numeric[:20]))
         s = numeric_data[col].dropna()
@@ -251,19 +250,17 @@ def answer_question(df: pd.DataFrame, question: str) -> str:
             return f"The total of **{col}** is **{s.sum():,.3f}**."
         return f"The {'average' if not any(w in q for w in ('median',)) else 'median'} of **{col}** is **{s.mean():,.3f}**."
     if any(w in q for w in ("highest", "maximum", "max", "largest", "top")):
-        candidates = [c for c in numeric if str(c).lower() in q]
-        col = candidates[0] if candidates else (numeric[0] if len(numeric) == 1 else None)
+        col = choose_numeric_column()
         if col is None:
             return "Tell me which numeric column to rank. Available: " + ", ".join(map(str, numeric[:20]))
-        idx = df[col].idxmax()
-        return f"Highest **{col}**: **{df.loc[idx, col]}**, at row index **{idx}**."
+        idx = numeric_data[col].idxmax()
+        return f"Highest **{col}**: **{numeric_data[col].loc[idx]}**, at row index **{idx}**."
     if any(w in q for w in ("lowest", "minimum", "min", "smallest")):
-        candidates = [c for c in numeric if str(c).lower() in q]
-        col = candidates[0] if candidates else (numeric[0] if len(numeric) == 1 else None)
+        col = choose_numeric_column()
         if col is None:
             return "Tell me which numeric column to inspect. Available: " + ", ".join(map(str, numeric[:20]))
-        idx = df[col].idxmin()
-        return f"Lowest **{col}**: **{df.loc[idx, col]}**, at row index **{idx}**."
+        idx = numeric_data[col].idxmin()
+        return f"Lowest **{col}**: **{numeric_data[col].loc[idx]}**, at row index **{idx}**."
     if "unique" in q or "distinct" in q:
         return "\n".join(f"- **{c}**: {df[c].nunique(dropna=True):,} unique values" for c in df.columns)
     if "correlation" in q or "correlate" in q:
