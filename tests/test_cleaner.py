@@ -42,3 +42,16 @@ def test_local_data_assistant_answers_questions():
     df = pd.DataFrame({"sales": [10, 20, 30], "city": ["A", "B", "A"]})
     assert "20.000" in answer_question(df, "What is the average sales?")
     assert "3 rows" in answer_question(df, "How many rows?")
+
+
+def test_data_pilot_answers_revenue_from_currency_text_amount_column():
+    df = pd.DataFrame({"date": ["2026-01-01", "2026-01-02", "2026-01-03"], "description": ["A", "B", "C"], "amount": ["₹1,200", "₹800", "₹1,000"], "type": ["Sale", "Sale", "Sale"]})
+    answer = answer_question(df, "What is the average revenue?")
+    assert "amount" in answer
+    assert "1,000.000" in answer
+    assert "Which numeric column" not in answer
+
+
+def test_profile_infers_currency_text_as_numeric():
+    profile = profile_dataset(pd.DataFrame({"amount": ["₹1,200", "₹800", None]}))
+    assert "amount" in profile["numeric_summary"]["column"].tolist()
