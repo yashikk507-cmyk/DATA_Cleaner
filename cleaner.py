@@ -194,7 +194,37 @@ def answer_question(df: pd.DataFrame, question: str) -> str:
     q = question.lower().strip()
     if not q:
         return "Ask me about row counts, missing values, duplicates, columns, averages, totals, highest/lowest values, or category counts."
-    numeric = df.select_dtypes(include="number").columns.tolist()
+    # Include numeric-looking text fields (e.g. "₹1,200") in analysis.
+    numeric = list(df.select_dtypes(include="number").columns)
+    numeric_data = {col: pd.to_numeric(df[col], errors="coerce") for col in numeric}
+    for col in df.columns:
+        if col in numeric_data or not (df[col].dtype == "object" or str(df[col].dtype).startswith("string")):
+            continue
+        parsed = _numeric(df[col])
+        valid = int(df[col].notna().sum())
+        if valid and int(parsed.notna().sum()) >= 0.8 * valid:
+            numeric.append(col)
+            numeric_data[col] = parsed
+
+    def choose_numeric_column():
+        # Match explicit names first, then common business synonyms.
+        named = [col for col in numeric if str(col).lower() in q]
+        if named:
+            return named[0]
+        aliases = {
+            "revenue": ("revenue", "amount", "sales", "income", "total"),
+            "sales": ("sales", "revenue", "amount"),
+            "amount": ("amount", "revenue", "sales"),
+            "profit": ("profit", "earning", "income"),
+            "income": ("income", "revenue", "salary"),
+            "price": ("price", "amount", "cost"),
+        }
+        for term, candidates in aliases.items():
+            if term in q:
+                for col in numeric:
+                    if any(candidate in str(col).lower() for candidate in candidates):
+                        return col
+        return numeric[0] if len(numeric) == 1 else None
     if any(w in q for w in ("how many rows", "row count", "number of rows", "records")):
         return f"Your dataset contains **{len(df):,} rows** and **{df.shape[1]:,} columns**."
     if any(w in q for w in ("how many columns", "column count", "number of columns")):
@@ -212,7 +242,7 @@ def answer_question(df: pd.DataFrame, question: str) -> str:
         col = candidates[0] if candidates else (numeric[0] if len(numeric) == 1 else None)
         if col is None:
             return "Which numeric column should I analyse? Available columns: " + ", ".join(map(str, numeric[:20]))
-        s = df[col].dropna()
+        s = numeric_data[col].dropna()
         if s.empty:
             return f"Column {col} has no numeric values to analyse."
         if "median" in q:
@@ -239,7 +269,7 @@ def answer_question(df: pd.DataFrame, question: str) -> str:
     if "correlation" in q or "correlate" in q:
         if len(numeric) < 2:
             return "At least two numeric columns are needed for correlation analysis."
-        corr = df[numeric].corr().abs()
+        corr = pd.DataFrame(numeric_data).corr().abs()
         pairs = [(corr.iloc[i,j], corr.index[i], corr.columns[j]) for i in range(len(numeric)) for j in range(i+1,len(numeric))]
         pairs.sort(reverse=True)
         if not pairs:
