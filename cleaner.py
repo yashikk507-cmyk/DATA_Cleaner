@@ -44,8 +44,8 @@ def profile_dataset(df: pd.DataFrame) -> dict:
         columns=["column", "missing", "missing_pct"],
     )
     numeric = df.select_dtypes(include="number")
-    numeric_summary = numeric.describe().T if len(numeric.columns) else pd.DataFrame()
-    if not numeric_summary.empty:
+    numeric_summary = numeric.describe().T.copy() if numeric.shape[1] > 0 else pd.DataFrame()
+    if numeric_summary.shape[0] > 0:
         numeric_summary.index.name = "column"
         numeric_summary = numeric_summary.reset_index()
         numeric_summary["column"] = numeric_summary["column"].astype(str)
@@ -126,6 +126,13 @@ def clean_dataset(
     if converted:
         changes.append("Converted numeric-like text: " + ", ".join(converted) + ".")
     missing_before = int(out.isna().sum().sum())
+    if missing_strategy == "fill_mean":
+        # Infer numeric-looking text before imputing so columns such as "score"\n        # use a mean rather than an arbitrary categorical mode.
+        for col in out.select_dtypes(include=["object", "string"]).columns:
+            candidate = _numeric(out[col])
+            valid = int(out[col].notna().sum())
+            if valid and int(candidate.notna().sum()) >= 0.8 * valid:
+                out[col] = candidate
     if missing_strategy == "drop_rows":
         out = out.dropna().reset_index(drop=True)
     elif missing_strategy == "drop_columns":
