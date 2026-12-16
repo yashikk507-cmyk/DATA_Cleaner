@@ -6,7 +6,7 @@ It is designed to do more than remove duplicates: it profiles a dataset, surface
 
 ## Live app
 
-https://mc3kvfk7seuhjh.streamlit.app/
+https://datacleaner-vkvsxf9hmc3kvfk7seuhjh.streamlit.app/
 
 ## What it does
 
