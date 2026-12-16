@@ -1,84 +1,59 @@
-# 🧹 Data Cleaner
+# 🧹 Data Cleaner Pro
 
-Upload a messy CSV or Excel file and get back a clean, analysis-ready table, along with a report of every change made.
-
-Built with **Python, pandas and Streamlit**.
-
-## What it cleans
-
-| Problem in raw data | What the app does |
-|---|---|
-| Column names like `Transaction Date ` | Converts to `transaction_date` |
-| Extra spaces and mixed capitals | Trims spaces, optionally standardises case |
-| Dates stored as text (`05-10-2026`) | Converts to real dates (day-first, Indian format) |
-| Amounts like `₹1,211.50` or `(500)` | Converts to numbers (`1211.5`, `-500`) |
-| Duplicate rows | Removes them (optional) |
-| Completely empty rows | Removes them |
-| Missing values | Counted per column so you can see what's left |
+A free, open-source data cleaning and profiling web app built with Python, pandas, Streamlit and Plotly.
 
 ## Features
+- Import CSV, Excel (.xlsx/.xls) and JSON datasets
+- Standardise column names and whitespace in text fields
+- Optional lower/title/upper text formatting
+- Detect numeric-looking text and date/time columns
+- Find and optionally remove duplicate rows
+- Missing-value strategies: keep, drop rows, drop columns, fill numeric mean/text mode, or custom fill
+- Detect numeric outliers with the IQR rule; keep, clip or remove affected rows
+- Dataset overview, completeness score, missing-value chart and numeric distribution chart
+- Before/after comparison and column-level profile
+- Export cleaned CSV and Excel plus a downloadable JSON audit log
+- Built-in sample dataset
 
-- Upload **CSV or Excel** files, with automatic encoding detection
-- **Before & after** comparison of the original and cleaned data
-- **Column details** showing type and missing-value count for every column
-- **"What changed"** report listing each fix
-- One-click **download of the cleaned CSV** (opens correctly in Excel, including ₹)
-- A built-in **sample file** to try the app immediately
+## Run locally
+Python 3.10+ is recommended.
 
-## Run it on your computer
+```bash
+python -m venv .venv
+# Windows PowerShell:
+.venv\Scripts\Activate.ps1
+# macOS/Linux:
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+streamlit run app.py
+```
 
-1. Install Python 3.10 or newer, and install Anaconda if you don't have it.
-2. Open **Anaconda Prompt**, go to the project folder, and install the requirements:
+Open the local URL printed by Streamlit (normally http://localhost:8501).
 
-   ```
-   cd path\to\data-cleaner
-   pip install -r requirements.txt
-   ```
+## Deploy free on Streamlit Community Cloud
+1. Push this repository to GitHub.
+2. Visit https://share.streamlit.io/ and sign in with GitHub.
+3. Choose **Create app**, select this repository, branch `main`, and file `app.py`.
+4. Deploy. The app installs dependencies from `requirements.txt`.
 
-3. Start the app:
+Free hosting quotas and availability are controlled by Streamlit and can change. Uploaded data is processed by the hosted app while the session is active; do not upload confidential or sensitive datasets to a public deployment.
 
-   ```
-   streamlit run app.py
-   ```
+## Tests
+Run:
 
-4. Your browser opens at `http://localhost:8501`. Upload a file or click **Try sample data**.
+```bash
+pytest -q
+```
 
 ## Project structure
+- `app.py` — Streamlit user interface
+- `cleaner.py` — reusable cleaning and profiling functions
+- `tests/test_cleaner.py` — unit tests
+- `sample_messy_data.csv` — demo dataset
+- `requirements.txt` — Python dependencies
 
-```
-data-cleaner/
-├── app.py                  # Streamlit web interface
-├── cleaner.py              # Cleaning engine (pure pandas, no UI code)
-├── sample_messy_data.csv   # Sample file to try the app
-├── requirements.txt        # Libraries to install
-└── README.md
-```
-
-The cleaning logic lives in `cleaner.py` and does not depend on Streamlit, so you can also use it from a script or notebook:
-
-```python
-import pandas as pd
-from cleaner import clean_dataset
-
-raw = pd.read_csv("sample_messy_data.csv")
-clean, report = clean_dataset(raw, text_case="title")
-print(report["changes"])
-```
-
-## How it decides what a column is
-
-- A column is treated as a **date** if its name contains `date` or `time`.
-- A text column is treated as a **number** only if at least 80% of its values look numeric. This prevents a column like `description` from being broken by a few numbers.
-- Values that can't be converted become **missing** rather than causing an error.
-
-These are rules of thumb. They work well for typical bank, sales and marks data, but an unusual file may need a different rule.
-
-## Privacy
-
-Files are processed in memory on the machine running the app and are not saved or uploaded anywhere. For financial data, run the app locally rather than on a public server.
-
-## Limitations and next steps
-
-- Date detection relies on column names. A date column called `when` would not be converted.
-- Categories, such as grouping "Swiggy" and "Zomato" as food, are not created. That could be a next feature.
-- Ideas for extension: custom rules per column, saving cleaning settings, and support for more file formats.
+## Cleaning notes
+- Column names are normalised to lowercase snake_case; duplicate names receive a numeric suffix.
+- Date parsing uses day-first interpretation for ambiguous dates, which is often appropriate for Indian date formats. Verify ambiguous dates in important datasets.
+- Numeric conversion is automatic only when at least 80% of non-empty values in a text column parse as numbers.
+- Outlier detection uses the 1.5 × IQR rule on numeric columns. It is a statistical heuristic, not proof that a value is erroneous.
