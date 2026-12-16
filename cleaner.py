@@ -44,7 +44,7 @@ def profile_dataset(df: pd.DataFrame) -> dict:
         columns=["column", "missing", "missing_pct"],
     )
     numeric = df.select_dtypes(include="number")
-    numeric_summary = numeric.describe().T
+    numeric_summary = numeric.describe().T if len(numeric.columns) else pd.DataFrame()
     if not numeric_summary.empty:
         numeric_summary.index.name = "column"
         numeric_summary = numeric_summary.reset_index()
