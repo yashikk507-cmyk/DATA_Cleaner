@@ -181,14 +181,31 @@ def clean_dataset(
 
 
 def profile_dataset(df: pd.DataFrame) -> dict:
-    """Return useful, JSON-friendly dataset profiling information."""
+    """Return useful profiling information using pandas-version-safe operations."""
     numeric = df.select_dtypes(include="number")
+
+    # Build these tables explicitly rather than relying on reset_index(names=...),
+    # which can behave differently across pandas versions.
+    missing_series = df.isna().sum()
+    missing_by_column = pd.DataFrame({
+        "column": [str(column) for column in missing_series.index],
+        "missing": missing_series.to_numpy(dtype="int64"),
+    })
+
+    if numeric.empty:
+        numeric_summary = pd.DataFrame()
+    else:
+        numeric_summary = numeric.describe().T
+        numeric_summary.index.name = "column"
+        numeric_summary = numeric_summary.reset_index()
+        numeric_summary["column"] = numeric_summary["column"].astype(str)
+
     return {
         "rows": int(df.shape[0]),
         "columns": int(df.shape[1]),
         "memory_mb": round(float(df.memory_usage(deep=True).sum()) / (1024 ** 2), 3),
-        "missing_cells": int(df.isna().sum().sum()),
+        "missing_cells": int(missing_series.sum()),
         "duplicate_rows": int(df.duplicated().sum()),
-        "numeric_summary": numeric.describe().T.reset_index(names="column") if not numeric.empty else pd.DataFrame(),
-        "missing_by_column": df.isna().sum().rename("missing").reset_index(names="column"),
+        "numeric_summary": numeric_summary,
+        "missing_by_column": missing_by_column,
     }
