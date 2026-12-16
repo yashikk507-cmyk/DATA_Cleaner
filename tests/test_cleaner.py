@@ -1,5 +1,5 @@
 import pandas as pd
-from cleaner import clean_column_names, clean_dataset, profile_dataset
+from cleaner import clean_column_names, clean_dataset, profile_dataset, answer_question
 
 
 def test_column_names_are_normalised_and_unique():
@@ -29,3 +29,16 @@ def test_profile_reports_shape_and_missing():
     assert profile["rows"] == 2
     assert profile["columns"] == 2
     assert profile["missing_cells"] == 1
+    assert list(profile["missing_by_column"].columns) == ["column", "missing", "missing_pct"]
+
+
+def test_profile_works_without_numeric_columns():
+    profile = profile_dataset(pd.DataFrame({"name": ["A", "B"], "city": ["Delhi", None]}))
+    assert profile["numeric_summary"].empty
+    assert profile["completeness"] == 75
+
+
+def test_local_data_assistant_answers_questions():
+    df = pd.DataFrame({"sales": [10, 20, 30], "city": ["A", "B", "A"]})
+    assert "20.000" in answer_question(df, "What is the average sales?")
+    assert "3 rows" in answer_question(df, "How many rows?")
