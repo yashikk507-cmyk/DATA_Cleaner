@@ -123,7 +123,7 @@ with qcol: question=st.text_input("Your question",placeholder="e.g. What is the 
 with askcol:
     st.write(""); ask=st.button("Ask DataPilot",type="primary",use_container_width=True)
 if ask:
-    st.markdown(f'<div class="insight">{answer_question(df,question)}</div>',unsafe_allow_html=True)
+    st.info(answer_question(df, question))
 st.caption("Try: How many rows? · Show missing values · Any duplicates? · What is the average revenue? · Show correlations")
 
 st.markdown('<div class="section">Explore your data</div>',unsafe_allow_html=True)
