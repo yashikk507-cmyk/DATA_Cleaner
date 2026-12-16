@@ -16,7 +16,7 @@ def test_clean_dataset_removes_duplicates_and_converts_currency():
 
 
 def test_missing_fill_mean_and_mode():
-    source = pd.DataFrame({"score": [10.0, None, 30.0], "city": ["Delhi", "Mumbai", "Delhi"]})
+    source = pd.DataFrame({"score": [10.0, None, 30.0], "city": ["Delhi", None, "Delhi"]})
     cleaned, report = clean_dataset(source, missing_strategy="fill_mean")
     assert cleaned["score"].isna().sum() == 0
     assert cleaned.loc[1, "score"] == 20
