@@ -65,7 +65,7 @@ def _validate_xlsx_archive(raw: bytes) -> None:
             for name in names:
                 if name.lower().endswith((".xml", ".rels")):
                     data = archive.read(name)
-                    upper = data[: min(len(data), 1_000_000)].upper()
+                    upper = data.upper()
                     if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
                         raise ValueError("Excel workbook contains unsafe XML declarations.")
     except zipfile.BadZipFile as exc:
@@ -148,6 +148,10 @@ def _validate_json_structure(raw: bytes) -> None:
 def safe_export_dataframe(df):
     """Neutralise spreadsheet formula-like strings in a copy before export."""
     safe = df.copy()
+    safe.columns = [
+        "'" + str(column) if str(column).lstrip(" \\t\\r\\n\\x00").startswith(("=", "+", "-", "@")) else column
+        for column in safe.columns
+    ]
     for column in safe.select_dtypes(include=["object", "string"]).columns:
         def neutralise(value):
             if not isinstance(value, str):
