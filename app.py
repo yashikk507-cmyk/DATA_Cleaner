@@ -129,34 +129,39 @@ def load_file(file):
     validate_upload(name, raw)
     validate_file_content(name, raw)
     enforce_session_upload_quota(raw, name)
-    if name.endswith(".csv"):
-        last_error = None
-        for enc in ("utf-8", "utf-8-sig", "cp1252", "latin-1"):
-            try:
-                return pd.read_csv(
-                    io.BytesIO(raw), encoding=enc, engine="c",
-                    on_bad_lines="error", low_memory=True,
-                    nrows=MAX_CSV_ROWS + 1,
-                )
-            except UnicodeDecodeError as exc:
-                last_error = exc
-        raise ValueError("CSV encoding is not supported.") from last_error
-    if name.endswith(".xlsx"):
-        return pd.read_excel(
-            io.BytesIO(raw), engine="openpyxl",
-            nrows=MAX_CSV_ROWS + 1,
-            engine_kwargs={"read_only": True, "data_only": True},
-        )
-    if name.endswith(".xls"):
-        return pd.read_excel(
-            io.BytesIO(raw), engine="xlrd", nrows=MAX_CSV_ROWS + 1,
-        )
-    if name.endswith(".json"):
-        return pd.read_json(
-            io.BytesIO(raw), typ="frame", encoding="utf-8",
-            convert_dates=False, precise_float=True,
-        )
-    raise ValueError("Supported file types are CSV, XLSX, XLS and JSON.")
+    try:
+        if name.endswith(".csv"):
+            last_error = None
+            for enc in ("utf-8", "utf-8-sig", "cp1252", "latin-1"):
+                try:
+                    return pd.read_csv(
+                        io.BytesIO(raw), encoding=enc, engine="c",
+                        on_bad_lines="error", low_memory=True,
+                        nrows=MAX_CSV_ROWS + 1,
+                    )
+                except UnicodeDecodeError as exc:
+                    last_error = exc
+            raise ValueError("CSV encoding is not supported.") from last_error
+        if name.endswith(".xlsx"):
+            # pandas' openpyxl reader already enables read_only and data_only.
+            return pd.read_excel(
+                io.BytesIO(raw), engine="openpyxl",
+                nrows=MAX_CSV_ROWS + 1,
+            )
+        if name.endswith(".xls"):
+            return pd.read_excel(
+                io.BytesIO(raw), engine="xlrd", nrows=MAX_CSV_ROWS + 1,
+            )
+        if name.endswith(".json"):
+            return pd.read_json(
+                io.BytesIO(raw), typ="frame", encoding="utf-8",
+                convert_dates=False, precise_float=True,
+            )
+        raise ValueError("Supported file types are CSV, XLSX, XLS and JSON.")
+    except Exception:
+        raise ValueError(
+            "This file could not be parsed safely. It may be corrupted, malformed or unsupported."
+        ) from None
 
 def safe_profile(df):
     try:
