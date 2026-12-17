@@ -245,8 +245,8 @@ if ask:
     answer = safe_answer(df, question)
     if answer:
         safe_answer_html = html.escape(str(answer))
-        safe_answer_html = re.sub(r"\\*\\*(.+?)\\*\\*", r"<strong>\\1</strong>", safe_answer_html)
-        safe_answer_html = safe_answer_html.replace("\\n", "<br>")
+        safe_answer_html = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", safe_answer_html)
+        safe_answer_html = safe_answer_html.replace("\n", "<br>")
         st.markdown(
             '<div class="answer-card"><div class="answer-kicker">✦ DataPilot insight</div><div class="answer-body">'
             + safe_answer_html
