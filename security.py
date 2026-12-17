@@ -42,8 +42,19 @@ def _validate_xlsx_archive(raw: bytes) -> None:
                 raise ValueError("Excel workbook contains duplicate archive entries.")
             expanded = 0
             for member in members:
+                # ZIP names use forward slashes by convention. Reject alternate
+                # separators, drive prefixes and NULs rather than letting another
+                # layer interpret the same name differently (zip-slip defence).
                 path = PurePosixPath(member.filename)
-                if path.is_absolute() or ".." in path.parts or member.is_dir() and ".." in path.parts:
+                first_part = path.parts[0] if path.parts else ""
+                if (
+                    not member.filename
+                    or "\\" in member.filename
+                    or "\x00" in member.filename
+                    or path.is_absolute()
+                    or ".." in path.parts
+                    or ":" in first_part
+                ):
                     raise ValueError("Excel workbook contains an unsafe archive path.")
                 if (member.external_attr >> 16) & 0o170000 == 0o120000:
                     raise ValueError("Excel workbook contains an unsafe symbolic link.")
