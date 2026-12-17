@@ -57,6 +57,29 @@ def test_profile_infers_currency_text_as_numeric():
     assert "amount" in profile["numeric_summary"]["column"].tolist()
 
 
+
+def test_highest_shows_formatted_value_and_record_details_not_row_index():
+    df = pd.DataFrame({
+        "date": ["01-04-2026", "02-04-2026"],
+        "description": ["Salary credit", "Groceries"],
+        "amount": ["₹52,000.00", "₹1,200.00"],
+        "type": ["credit", "debit"],
+    })
+    answer = answer_question(df, "What is the highest amount?")
+    assert "52,000.00" in answer
+    assert "Salary credit" in answer
+    assert "01-04-2026" in answer
+    assert "credit" in answer
+    assert "row index" not in answer
+
+
+def test_highest_handles_duplicate_dataframe_indexes():
+    df = pd.DataFrame({"description": ["First", "Second"], "sales": [10, 50]}, index=[0, 0])
+    answer = answer_question(df, "Highest sales")
+    assert "50.00" in answer
+    assert "Second" in answer
+    assert "row index" not in answer
+
 def test_highest_handles_numeric_column_with_no_values():
     df = pd.DataFrame({"sales": [float("nan"), float("nan")]})
     answer = answer_question(df, "What is the highest sales?")
