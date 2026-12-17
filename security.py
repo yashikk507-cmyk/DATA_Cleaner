@@ -1,50 +1,154 @@
-"""Defensive validation for user-uploaded tabular files."""
+"""Layered validation for uploaded tabular files."""
 from __future__ import annotations
+
+import csv
 import io
+import json
 import zipfile
 from pathlib import PurePosixPath
 
-MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+MAX_UPLOAD_BYTES = 70 * 1024 * 1024
 MAX_UNCOMPRESSED_XLSX_BYTES = 200 * 1024 * 1024
 MAX_XLSX_MEMBERS = 2000
 MAX_COMPRESSION_RATIO = 100
+MAX_CSV_COLUMNS = 500
+MAX_CSV_ROWS = 500_000
+MAX_JSON_DEPTH = 64
 ALLOWED_EXTENSIONS = {".csv", ".xlsx", ".xls", ".json"}
 
+
 def validate_upload(filename: str, raw: bytes) -> None:
+    """Layer 1: filename, size, and container-level validation."""
     suffix = PurePosixPath(str(filename)).suffix.lower()
     if suffix not in ALLOWED_EXTENSIONS:
         raise ValueError("Unsupported file type. Upload CSV, XLSX, XLS, or JSON.")
     if not isinstance(raw, bytes) or not raw:
         raise ValueError("The uploaded file is empty or invalid.")
     if len(raw) > MAX_UPLOAD_BYTES:
-        raise ValueError("File is too large. Maximum upload size is 25 MB.")
+        raise ValueError("File is too large. Maximum upload size is 70 MB.")
+
     if suffix == ".xlsx":
+        _validate_xlsx_archive(raw)
+
+
+def _validate_xlsx_archive(raw: bytes) -> None:
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            members = archive.infolist()
+            names = [item.filename for item in members]
+            if len(members) > MAX_XLSX_MEMBERS:
+                raise ValueError("Excel workbook contains too many embedded files.")
+            if len(names) != len(set(names)):
+                raise ValueError("Excel workbook contains duplicate archive entries.")
+            expanded = 0
+            for member in members:
+                path = PurePosixPath(member.filename)
+                if path.is_absolute() or ".." in path.parts or member.is_dir() and ".." in path.parts:
+                    raise ValueError("Excel workbook contains an unsafe archive path.")
+                if (member.external_attr >> 16) & 0o170000 == 0o120000:
+                    raise ValueError("Excel workbook contains an unsafe symbolic link.")
+                if member.flag_bits & 0x1:
+                    raise ValueError("Encrypted Excel workbooks are not supported.")
+                expanded += member.file_size
+                if member.file_size and member.compress_size == 0:
+                    raise ValueError("Excel workbook has an invalid compressed entry.")
+                if member.compress_size and member.file_size / member.compress_size > MAX_COMPRESSION_RATIO:
+                    raise ValueError("Excel workbook compression ratio is unsafe.")
+                if member.file_size > MAX_UNCOMPRESSED_XLSX_BYTES:
+                    raise ValueError("An Excel workbook component exceeds the safety limit.")
+            if expanded > MAX_UNCOMPRESSED_XLSX_BYTES:
+                raise ValueError("Excel workbook expands beyond the 200 MB safety limit.")
+            required = {"[Content_Types].xml", "xl/workbook.xml"}
+            if not required.issubset(set(names)):
+                raise ValueError("The XLSX file is not a valid Excel workbook.")
+            # Reject DTD/entity declarations in XML parts before handing them to a parser.
+            for name in names:
+                if name.lower().endswith((".xml", ".rels")):
+                    data = archive.read(name)
+                    upper = data[: min(len(data), 1_000_000)].upper()
+                    if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
+                        raise ValueError("Excel workbook contains unsafe XML declarations.")
+    except zipfile.BadZipFile as exc:
+        raise ValueError("The XLSX file is damaged or is not a valid workbook.") from exc
+
+
+def validate_file_content(filename: str, raw: bytes) -> None:
+    """Layer 2: verify content matches the extension and bound parser complexity."""
+    suffix = PurePosixPath(str(filename)).suffix.lower()
+    if suffix == ".xlsx":
+        if not raw.startswith(b"PK"):
+            raise ValueError("The XLSX file signature is invalid.")
+    elif suffix == ".xls":
+        if not raw.startswith(bytes.fromhex("D0CF11E0A1B11AE1")):
+            raise ValueError("The XLS file signature is invalid; upload a genuine Excel file.")
+    elif suffix == ".csv":
+        if b"\x00" in raw:
+            raise ValueError("CSV contains null bytes and cannot be safely parsed.")
+        _validate_csv_shape(raw)
+    elif suffix == ".json":
+        _validate_json_structure(raw)
+
+
+def _validate_csv_shape(raw: bytes) -> None:
+    text = None
+    for encoding in ("utf-8", "utf-8-sig", "cp1252", "latin-1"):
         try:
-            with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-                members = archive.infolist()
-                if len(members) > MAX_XLSX_MEMBERS:
-                    raise ValueError("Excel workbook contains too many embedded files.")
-                expanded = 0
-                for member in members:
-                    path = PurePosixPath(member.filename)
-                    if path.is_absolute() or ".." in path.parts:
-                        raise ValueError("Excel workbook contains an unsafe archive path.")
-                    expanded += member.file_size
-                    if member.file_size and member.compress_size == 0:
-                        raise ValueError("Excel workbook has an invalid compressed entry.")
-                    if member.compress_size and member.file_size / member.compress_size > MAX_COMPRESSION_RATIO:
-                        raise ValueError("Excel workbook compression ratio is unsafe.")
-                if expanded > MAX_UNCOMPRESSED_XLSX_BYTES:
-                    raise ValueError("Excel workbook expands beyond the 200 MB safety limit.")
-                if "[Content_Types].xml" not in archive.namelist():
-                    raise ValueError("The XLSX file is not a valid Excel workbook.")
-        except zipfile.BadZipFile as exc:
-            raise ValueError("The XLSX file is damaged or is not a valid workbook.") from exc
+            text = raw.decode(encoding)
+            break
+        except UnicodeDecodeError:
+            continue
+    if text is None:
+        raise ValueError("CSV text encoding is not supported.")
+    try:
+        reader = csv.reader(io.StringIO(text, newline=""))
+        for row_number, row in enumerate(reader, start=1):
+            if len(row) > MAX_CSV_COLUMNS:
+                raise ValueError("CSV exceeds the 500-column safety limit.")
+            if row_number > MAX_CSV_ROWS + 1:
+                raise ValueError("CSV exceeds the 500,000-row processing limit.")
+    except csv.Error as exc:
+        raise ValueError("CSV structure is invalid and cannot be safely parsed.") from exc
+
+
+def _validate_json_structure(raw: bytes) -> None:
+    try:
+        text = raw.decode("utf-8-sig")
+        # Track nesting outside quoted strings to reject pathological nesting
+        # before invoking the JSON parser.
+        depth = 0
+        in_string = False
+        escaped = False
+        for char in text:
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif char == "\\\\":
+                    escaped = True
+                elif char == '"':
+                    in_string = False
+                continue
+            if char == '"':
+                in_string = True
+            elif char in "[{":
+                depth += 1
+                if depth > MAX_JSON_DEPTH:
+                    raise ValueError("JSON nesting exceeds the 64-level safety limit.")
+            elif char in "]}":
+                depth -= 1
+                if depth < 0:
+                    raise ValueError("JSON structure is invalid.")
+        json.loads(text)
+    except UnicodeDecodeError as exc:
+        raise ValueError("JSON must use UTF-8 encoding.") from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError("JSON structure is invalid and cannot be safely parsed.") from exc
+
 
 def validate_dataframe_size(df) -> None:
+    """Post-parse safety boundary for all supported formats."""
     if df.empty or df.shape[1] == 0:
         raise ValueError("This file has no usable data.")
-    if len(df) > 500_000:
+    if len(df) > MAX_CSV_ROWS:
         raise ValueError("This dataset exceeds the 500,000-row processing limit.")
-    if df.shape[1] > 500:
+    if df.shape[1] > MAX_CSV_COLUMNS:
         raise ValueError("This dataset exceeds the 500-column processing limit.")
