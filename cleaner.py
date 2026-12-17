@@ -290,7 +290,7 @@ def answer_question(df: pd.DataFrame, question: str) -> str:
                 break
         result = f"Highest **{col}** is **{highest:,.2f}**."
         if details:
-            result += "\\n**Record details:** " + " · ".join(details)
+            result += "\n**Record details:** " + " · ".join(details)
         return result
     if any(w in q for w in ("lowest", "minimum", "min", "smallest")):
         col = choose_numeric_column()
@@ -312,7 +312,7 @@ def answer_question(df: pd.DataFrame, question: str) -> str:
                 break
         result = f"Lowest **{col}** is **{lowest:,.2f}**."
         if details:
-            result += "\\n**Record details:** " + " · ".join(details)
+            result += "\n**Record details:** " + " · ".join(details)
         return result
     if "unique" in q or "distinct" in q:
         return "\n".join(f"- **{c}**: {df[c].nunique(dropna=True):,} unique values" for c in df.columns)
