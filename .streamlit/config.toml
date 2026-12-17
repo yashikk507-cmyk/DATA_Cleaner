@@ -8,8 +8,8 @@ font = "sans serif"
 
 [server]
 headless = true
-maxUploadSize = 70
-maxMessageSize = 100
+maxUploadSize = 25
+maxMessageSize = 50
 enableCORS = true
 enableXsrfProtection = true
 enableWebsocketCompression = false
