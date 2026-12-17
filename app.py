@@ -180,20 +180,10 @@ try:
         df = load_file(upload)
         source = Path(upload.name).name
     elif st.session_state.demo:
-        # Fabricated teaching data only: no real names, accounts or transaction records.
-        df = pd.DataFrame({
-            "sample_id": [f"SAMPLE-{i:03d}" for i in range(1, 13)],
-            "category": ["Alpha", "Beta", "Gamma", "Alpha", "Beta", "Gamma",
-                         "Alpha", "Beta", "Gamma", "Alpha", "Beta", "Gamma"],
-            "region": ["North", "South", "East", "West"] * 3,
-            "rating": [3, 4, 2, 5, None, 3, 4, 1, 5, 2, 4, 3],
-            "duration_days": [4, 7, 3, 8, 5, 6, 4, 120, 7, None, 5, 6],
-            "status": ["complete", "complete", "pending", "complete", "pending",
-                       "complete", "pending", "complete", "complete", "pending",
-                       "complete", "complete"],
-        })
-        df.loc[11, "category"] = " alpha "
-        df.loc[10, "region"] = None
+        # Original synthetic sample dataset; contains no real customer records.
+        sample_path = Path(__file__).parent / "sample_messy_data.csv"
+        df = pd.read_csv(sample_path)
+        source = sample_path.name
 except ValueError as exc:
     st.error(str(exc))
     st.stop()
