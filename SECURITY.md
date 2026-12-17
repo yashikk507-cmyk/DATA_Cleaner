@@ -2,8 +2,7 @@
 
 ## Implemented application controls
 
-- Shared-password gate using PBKDF2-HMAC-SHA256; only the salt and hash belong in Streamlit secrets.
-- Login state and best-effort upload quotas are kept in Streamlit session state.
+- Best-effort upload quotas are kept in Streamlit session state.
 - Upload limit is 25 MB; parsed data is limited to 100,000 rows and 200 columns.
 - CSV shape, file signatures, JSON nesting/value counts, and XLSX archive paths, member counts, expanded size and compression ratios are validated.
 - CSV, XLSX, XLS and JSON parsing uses explicit, non-executable pandas parsing options.
@@ -18,10 +17,9 @@ Uploads are held in application/session memory and processed on the hosting serv
 
 ## Important limitations
 
-- The password gate is a shared-password layer, not per-user identity or authorization. Anyone who knows the password can access the same app features.
 - Session upload quotas are best-effort and can be bypassed by starting a new browser session; they are not global IP/account rate limits.
 - The 25 MB upload and dataframe limits reduce risk but do not eliminate parser, CPU or memory exhaustion.
-- Authentication does not replace hosting-platform access controls.
+- The public app does not provide per-user identity or authorization. Anyone who can access the app can use its features.
 - No code can guarantee complete security. A production deployment needs independent review, infrastructure limits, monitoring and penetration testing.
 
 ## Reporting
