@@ -21,7 +21,7 @@ def test_rejects_unsupported_extension():
 def test_rejects_empty_and_oversized_files():
     with pytest.raises(ValueError, match="empty"):
         validate_upload("empty.csv", b"")
-    with pytest.raises(ValueError, match="70 MB"):
+    with pytest.raises(ValueError, match="25 MB"):
         validate_upload("large.csv", b"x" * (MAX_UPLOAD_BYTES + 1))
 
 
@@ -37,8 +37,8 @@ def test_rejects_csv_null_bytes():
 
 
 def test_rejects_csv_over_column_limit():
-    raw = (",".join(f"c{i}" for i in range(501)) + "\n").encode()
-    with pytest.raises(ValueError, match="500-column"):
+    raw = (",".join(f"c{i}" for i in range(201)) + "\n").encode()
+    with pytest.raises(ValueError, match="200-column"):
         validate_file_content("wide.csv", raw)
 
 
@@ -53,8 +53,8 @@ def test_rejects_invalid_xls_signature():
 
 
 def test_rejects_deeply_nested_json():
-    raw = ("[" * 65 + "0" + "]" * 65).encode()
-    with pytest.raises(ValueError, match="64-level"):
+    raw = ("[" * 33 + "0" + "]" * 33).encode()
+    with pytest.raises(ValueError, match="32-level"):
         validate_file_content("deep.json", raw)
 
 
@@ -86,3 +86,10 @@ def test_neutralises_spreadsheet_formula_injection():
     assert source.iloc[0, 0] == "=1+1"
     header_payload = pd.DataFrame([[1]], columns=["=HYPERLINK('https://bad.example')"])
     assert safe_export_dataframe(header_payload).columns[0].startswith("'=")
+
+def test_sanitises_tab_and_carriage_return_prefixes():
+    source = pd.DataFrame({"text": ["\\t=1+1", "\\r@SUM(A1:A2)", " safe"]})
+    result = safe_export_dataframe(source)
+    assert result["text"].iloc[0].startswith("'\\t")
+    assert result["text"].iloc[1].startswith("'\\r")
+    assert result["text"].iloc[2] == " safe"
