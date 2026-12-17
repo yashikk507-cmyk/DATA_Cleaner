@@ -7,13 +7,13 @@ import json
 import zipfile
 from pathlib import PurePosixPath
 
-MAX_UPLOAD_BYTES = 70 * 1024 * 1024
-MAX_UNCOMPRESSED_XLSX_BYTES = 200 * 1024 * 1024
-MAX_XLSX_MEMBERS = 2000
-MAX_COMPRESSION_RATIO = 100
-MAX_CSV_COLUMNS = 500
-MAX_CSV_ROWS = 500_000
-MAX_JSON_DEPTH = 64
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+MAX_UNCOMPRESSED_XLSX_BYTES = 100 * 1024 * 1024
+MAX_XLSX_MEMBERS = 1000
+MAX_COMPRESSION_RATIO = 50
+MAX_CSV_COLUMNS = 200
+MAX_CSV_ROWS = 100_000
+MAX_JSON_DEPTH = 32
 ALLOWED_EXTENSIONS = {".csv", ".xlsx", ".xls", ".json"}
 
 
@@ -25,7 +25,7 @@ def validate_upload(filename: str, raw: bytes) -> None:
     if not isinstance(raw, bytes) or not raw:
         raise ValueError("The uploaded file is empty or invalid.")
     if len(raw) > MAX_UPLOAD_BYTES:
-        raise ValueError("File is too large. Maximum upload size is 70 MB.")
+        raise ValueError("File is too large. Maximum upload size is 25 MB.")
 
     if suffix == ".xlsx":
         _validate_xlsx_archive(raw)
@@ -103,9 +103,9 @@ def _validate_csv_shape(raw: bytes) -> None:
         reader = csv.reader(io.StringIO(text, newline=""))
         for row_number, row in enumerate(reader, start=1):
             if len(row) > MAX_CSV_COLUMNS:
-                raise ValueError("CSV exceeds the 500-column safety limit.")
+                raise ValueError("CSV exceeds the 200-column safety limit.")
             if row_number > MAX_CSV_ROWS + 1:
-                raise ValueError("CSV exceeds the 500,000-row processing limit.")
+                raise ValueError("CSV exceeds the 100,000-row processing limit.")
     except csv.Error as exc:
         raise ValueError("CSV structure is invalid and cannot be safely parsed.") from exc
 
@@ -132,12 +132,25 @@ def _validate_json_structure(raw: bytes) -> None:
             elif char in "[{":
                 depth += 1
                 if depth > MAX_JSON_DEPTH:
-                    raise ValueError("JSON nesting exceeds the 64-level safety limit.")
+                    raise ValueError("JSON nesting exceeds the 32-level safety limit.")
             elif char in "]}":
                 depth -= 1
                 if depth < 0:
                     raise ValueError("JSON structure is invalid.")
-        json.loads(text)
+        parsed = json.loads(text)
+        stack = [(parsed, 0)]
+        nodes = 0
+        while stack:
+            item, level = stack.pop()
+            nodes += 1
+            if nodes > 1_000_000:
+                raise ValueError("JSON contains too many values to process safely.")
+            if isinstance(item, list):
+                if level == 0 and len(item) > MAX_CSV_ROWS + 1:
+                    raise ValueError("JSON exceeds the 100,000-row processing limit.")
+                stack.extend((child, level + 1) for child in item)
+            elif isinstance(item, dict):
+                stack.extend((child, level + 1) for child in item.values())
     except UnicodeDecodeError as exc:
         raise ValueError("JSON must use UTF-8 encoding.") from exc
     except json.JSONDecodeError as exc:
@@ -149,7 +162,7 @@ def safe_export_dataframe(df):
     """Neutralise spreadsheet formula-like strings in a copy before export."""
     safe = df.copy()
     safe.columns = [
-        "'" + str(column) if str(column).lstrip().startswith(("=", "+", "-", "@")) else column
+        "'" + str(column) if str(column).startswith(("\\t", "\\r")) or str(column).lstrip().startswith(("=", "+", "-", "@")) else column
         for column in safe.columns
     ]
     for column in safe.select_dtypes(include=["object", "string"]).columns:
@@ -157,7 +170,7 @@ def safe_export_dataframe(df):
             if not isinstance(value, str):
                 return value
             probe = value.lstrip(" \t\r\n\x00")
-            if probe.startswith(("=", "+", "-", "@")):
+            if value.startswith(("\\t", "\\r")) or probe.startswith(("=", "+", "-", "@")):
                 return "'" + value
             return value
         safe[column] = safe[column].map(neutralise)
@@ -168,6 +181,6 @@ def validate_dataframe_size(df) -> None:
     if df.empty or df.shape[1] == 0:
         raise ValueError("This file has no usable data.")
     if len(df) > MAX_CSV_ROWS:
-        raise ValueError("This dataset exceeds the 500,000-row processing limit.")
+        raise ValueError("This dataset exceeds the 100,000-row processing limit.")
     if df.shape[1] > MAX_CSV_COLUMNS:
-        raise ValueError("This dataset exceeds the 500-column processing limit.")
+        raise ValueError("This dataset exceeds the 200-column processing limit.")
