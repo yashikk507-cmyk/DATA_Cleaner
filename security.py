@@ -144,6 +144,21 @@ def _validate_json_structure(raw: bytes) -> None:
         raise ValueError("JSON structure is invalid and cannot be safely parsed.") from exc
 
 
+
+def safe_export_dataframe(df):
+    """Neutralise spreadsheet formula-like strings in a copy before export."""
+    safe = df.copy()
+    for column in safe.select_dtypes(include=["object", "string"]).columns:
+        def neutralise(value):
+            if not isinstance(value, str):
+                return value
+            probe = value.lstrip(" \t\r\n\x00")
+            if probe.startswith(("=", "+", "-", "@")):
+                return "'" + value
+            return value
+        safe[column] = safe[column].map(neutralise)
+    return safe
+
 def validate_dataframe_size(df) -> None:
     """Post-parse safety boundary for all supported formats."""
     if df.empty or df.shape[1] == 0:
