@@ -54,6 +54,10 @@ The app does not call a paid AI API. Dataset analysis and question answering run
 
 Statistical outliers are flags, not proof of errors. Correlation does not establish causation. Natural-language question answering supports a defined set of common analytical questions and is not a general-purpose LLM.
 
+## Security
+
+See [SECURITY.md](SECURITY.md) for implemented upload/export protections, deployment limitations, and a production security checklist. Upload validation is not a substitute for authentication or private deployment controls. Do not submit sensitive data to the public hosted app.
+
 ## Run locally
 
 Python 3.10+ is recommended.
