@@ -1,89 +1,88 @@
 # 🧭 DataPilot — Dataset Intelligence Studio
 
-DataPilot is a free, open-source dataset analysis and preparation workspace built with Python, pandas, Plotly and Streamlit.
+DataPilot is a free dataset analysis and preparation tool built with Python, pandas, Plotly and Streamlit.
 
-It is designed to do more than remove duplicates: it profiles a dataset, surfaces explainable data-quality findings, explores distributions and correlations, answers a useful subset of natural-language questions during the server-side session, and exports cleaned data with an audit trail.
+It helps you understand data quality, explore patterns, clean datasets and export results with an audit trail.
 
-## Live app
+## Try the app
 
-https://datacleaner-vkvsxf9hmc3kvfk7seuhjh.streamlit.app
+[Open DataPilot](https://datacleaner-vkvsxf9hmc3kvfk7seuhjh.streamlit.app)
 
-## What it does
+## Features
 
 ### Understand your dataset
 - Upload CSV, Excel (.xlsx/.xls) and JSON files.
-- Instantly inspect row/column counts, completeness, memory use and exact duplicates.
-- Generate a column dictionary with data types, missingness, uniqueness and sample values.
-- Calculate numeric descriptive statistics.
-- Flag potential numeric outliers using the 1.5 × IQR rule.
+- View row and column counts, completeness, memory use and duplicate rows.
+- Generate a column profile with data types, missing values, unique values and sample values.
+- Review descriptive statistics and potential numeric outliers.
 
-### Ask your data
-The built-in DataPilot assistant answers common questions using pandas calculations on the Streamlit Cloud server during the current session:
-- How many rows or columns are in this dataset?
+### Ask questions about your data
+Ask common questions such as:
+- How many rows or columns are in the dataset?
 - Which columns contain missing values?
 - Are there duplicate rows?
-- What is the average, median or total of a numeric field?
+- What is the average, median or total of a numeric column?
 - What are the highest and lowest values?
-- Which numeric fields have the strongest correlation?
+- Which numeric columns are most strongly correlated?
 
-This is transparent, deterministic local analysis, not a hosted large language model. It requires no API key and does not pretend to provide unrestricted conversational AI.
+Answers are calculated with Python and pandas. This feature does not require an external AI API and supports a defined set of data-analysis questions.
 
-### Discover patterns
+### Explore patterns
 - Numeric distributions and box plots.
 - Row-order trend views.
 - Category frequency charts.
 - Numeric correlation heatmaps.
 
-### Clean and prepare
+### Clean and prepare data
 - Normalise column names and whitespace.
-- Optional lower/title/upper text casing.
+- Change text casing.
 - Convert selected numeric-looking text columns.
-- Remove exact duplicates and fully empty rows.
-- Keep, fill, or remove missing values.
-- Keep, clip or remove IQR outliers.
-- Preview the result before exporting.
+- Remove duplicate rows and fully empty rows.
+- Keep, fill or remove missing values.
+- Keep, clip or remove potential IQR outliers.
+- Preview changes before exporting.
 
-### Export and audit
-- Download cleaned CSV.
-- Download an Excel workbook with data, column profile, outlier scan and cleaning log.
+### Export results
+- Download cleaned data as CSV.
+- Download an Excel workbook with the cleaned data, column profile, outlier scan and cleaning log.
 - Download a JSON audit report.
 
-## Privacy and limitations
+## Privacy and responsible use
 
-The app does not call a paid AI API. Dataset analysis and question answering run through Python and pandas in the Streamlit app process. A public hosted app still receives the uploaded file for processing; do not upload confidential, personal, regulated or otherwise sensitive datasets unless you are authorised and have assessed the hosting/privacy requirements.
+Uploaded files are sent to the hosting service for processing. Do not upload confidential, personal, regulated or otherwise sensitive data unless you are authorised to do so and have reviewed the hosting provider's privacy and security terms.
 
-Statistical outliers are flags, not proof of errors. Correlation does not establish causation. Natural-language question answering supports a defined set of common analytical questions and is not a general-purpose LLM.
-
-## Security
-
-See [SECURITY.md](SECURITY.md) for implemented upload/export protections, deployment limitations, and a production security checklist. The app now includes a shared-password gate configured through Streamlit secrets. Prefer Streamlit Community Cloud's native private-app sharing with named email invitations. Uploaded data is processed on the hosting server during the session; do not submit sensitive data.
+The app's question-answering feature uses predefined Python and pandas calculations; it is not a general-purpose AI assistant. Statistical outliers are indicators for review, and correlation does not establish causation.
 
 ## Run locally
 
-Python 3.10+ is recommended.
+Python 3.10 or newer is recommended.
 
 ```bash
 python -m venv .venv
-# Windows PowerShell:
+```
+
+Activate the environment:
+
+```powershell
+# Windows PowerShell
 .venv\Scripts\Activate.ps1
-# macOS/Linux:
+```
+
+```bash
+# macOS / Linux
 source .venv/bin/activate
+```
+
+Install dependencies and start the app:
+
+```bash
 python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Open the local URL printed by Streamlit (normally http://localhost:8501).
+Open the local URL shown in the terminal (usually http://localhost:8501).
 
-## Deploy on Streamlit Community Cloud
-
-1. Push the repository to GitHub.
-2. Visit https://share.streamlit.io/ and sign in with GitHub.
-3. Create an app from this repository, branch `main`, file `app.py`.
-4. Deploy. Streamlit installs dependencies from `requirements.txt`.
-
-Free hosting quotas and availability are controlled by Streamlit and may change.
-
-## Tests
+## Run tests
 
 ```bash
 pytest -q
@@ -91,7 +90,8 @@ pytest -q
 
 ## Project structure
 
-- `app.py` — Streamlit interface and visual analytics
-- `cleaner.py` — cleaning, profiling and local question-answering engine
-- `tests/test_cleaner.py` — unit tests
+- `app.py` — Streamlit application
+- `cleaner.py` — data profiling, cleaning and question-answering logic
+- `security.py` — upload and export validation helpers
+- `tests/` — automated tests
 - `requirements.txt` — Python dependencies
