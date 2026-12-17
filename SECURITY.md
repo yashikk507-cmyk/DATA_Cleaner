@@ -1,34 +1,45 @@
-# Security notes
+# Security and privacy notes
 
-## Current protections
+## Implemented application controls
 
-- Uploads are limited to 70 MB by both Streamlit configuration and application validation.
-- Accepted extensions are CSV, XLSX, XLS and JSON; file content receives additional validation.
-- CSV row/column bounds, JSON nesting limits, and XLSX archive size/member/path/compression checks are enforced before parsing.
-- Parsed data is bounded to 500,000 rows and 500 columns.
-- User-controlled column labels are HTML-escaped before insertion into custom HTML.
-- Spreadsheet formula-like text is neutralised in CSV and Excel exports.
-- Streamlit CORS and XSRF protections are explicitly enabled.
-- CI runs unit tests and a Python dependency vulnerability audit.
+- Shared-password gate using PBKDF2-HMAC-SHA256; only the salt and hash belong in Streamlit secrets.
+- Login state and best-effort upload quotas are kept in Streamlit session state.
+- Upload limit is 25 MB; parsed data is limited to 100,000 rows and 200 columns.
+- CSV shape, file signatures, JSON nesting/value counts, and XLSX archive paths, member counts, expanded size and compression ratios are validated.
+- CSV, XLSX, XLS and JSON parsing uses explicit, non-executable pandas parsing options.
+- Spreadsheet formula-like text and headers are neutralised in CSV and Excel exports.
+- User-controlled labels are escaped before custom HTML rendering.
+- Streamlit CORS and XSRF protections are enabled; websocket compression is disabled.
+- Dependencies are pinned and CI runs tests plus a dependency audit.
 
-## Important deployment limitations
+## Privacy
 
-This repository does NOT implement user authentication, account-level authorisation, tenant isolation, per-user quotas, request rate limiting, or a private deployment boundary. A public Streamlit deployment may be reachable by anyone with the app URL. Do not upload confidential, regulated, financial, medical, or otherwise sensitive data unless the deployment owner has separately approved the hosting and privacy controls.
+Uploads are held in application/session memory and processed on Streamlit Cloud servers. DataPilot does not intentionally write uploaded files to persistent app storage. This does not mean the hosting provider cannot process operational metadata or that server memory is a private vault. Do not upload sensitive, confidential, personal, financial, medical or regulated data to a public instance.
 
-The app processes uploads in the Streamlit server process. The 70 MB upload allowance can still consume substantial memory, especially with Excel and JSON parsing. The post-parse dataframe limits are not a complete defence against memory exhaustion during parsing.
+## Important limitations
 
-No code change can guarantee that an application is fully secure. Before production use, the deployed service needs an access-control design, infrastructure/resource limits, secret review, dependency monitoring, backup/logging review, and independent security testing.
+- The password gate is a shared-password layer, not per-user identity or authorization. Anyone who knows the password can access the same app features.
+- Session upload quotas are best-effort and can be bypassed by starting a new browser session; they are not global IP/account rate limits.
+- The 25 MB upload and dataframe limits reduce risk but do not eliminate parser, CPU or memory exhaustion.
+- Authentication does not replace Streamlit Community Cloud's native private-app visibility controls.
+- No code can guarantee complete security. A production deployment needs independent review, infrastructure limits, monitoring and penetration testing.
 
-## Deployment checklist
+## Recommended deployment
 
-1. Keep the GitHub repository and deployment secrets private where appropriate. Never commit credentials, API keys, or the Streamlit secrets file.
-2. Restrict access using an identity-aware proxy or an authentication layer supported by the hosting platform before accepting private datasets.
-3. Configure CPU, memory, concurrency, and request limits at the hosting layer.
-4. Review the hosting provider's retention, logging, region, and data-processing terms.
-5. Run dependency audits and tests on every change.
-6. Rotate any credential that has ever been committed to Git history.
-7. Arrange a security review and penetration test before handling sensitive or business-critical data.
+For a named list of viewers, set the app to **Only specific people can view this app** in Streamlit Community Cloud's Sharing settings and invite each viewer by email. Keep the GitHub repository private if source-code confidentiality is required. Community Cloud currently allows one private app per workspace.
 
-## Reporting a vulnerability
+## Secret setup
 
-Please do not publish exploitable details in a public issue. Contact the repository owner privately with reproduction steps and impact.
+Add this only in Streamlit Community Cloud App settings → Secrets (never commit it to Git):
+
+```toml
+[auth]
+password_salt = "64-character-hex-salt"
+password_hash = "64-character-pbkdf2-sha256-hash"
+```
+
+Generate the values locally with Python using a strong password and a random salt. Rotate the hash and salt if the shared password is disclosed.
+
+## Reporting
+
+Do not publish exploitable details in a public issue. Contact the repository owner privately with reproduction steps and impact.
