@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 from cleaner import clean_dataset, profile_dataset, answer_question
-from security import validate_upload, validate_dataframe_size
+from security import validate_upload, validate_file_content, validate_dataframe_size
 
 st.set_page_config(page_title="DataPilot | Dataset Intelligence", page_icon="🧭", layout="wide")
 st.markdown("""
@@ -61,6 +61,7 @@ st.markdown("""
 def load_file(file):
     raw=file.getvalue(); name=file.name.lower()
     validate_upload(name, raw)
+    validate_file_content(name, raw)
     if name.endswith(".csv"):
         for enc in ("utf-8","utf-8-sig","cp1252","latin-1"):
             try: return pd.read_csv(io.BytesIO(raw),encoding=enc)
