@@ -9,3 +9,10 @@ font = "sans serif"
 [server]
 headless = true
 maxUploadSize = 70
+maxMessageSize = 100
+enableCORS = true
+enableXsrfProtection = true
+enableWebsocketCompression = false
+
+[browser]
+gatherUsageStats = false
