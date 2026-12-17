@@ -7,6 +7,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 from cleaner import clean_dataset, profile_dataset, answer_question
+from security import validate_upload, validate_dataframe_size
 
 st.set_page_config(page_title="DataPilot | Dataset Intelligence", page_icon="🧭", layout="wide")
 st.markdown("""
@@ -59,6 +60,7 @@ st.markdown("""
 
 def load_file(file):
     raw=file.getvalue(); name=file.name.lower()
+    validate_upload(name, raw)
     if name.endswith(".csv"):
         for enc in ("utf-8","utf-8-sig","cp1252","latin-1"):
             try: return pd.read_csv(io.BytesIO(raw),encoding=enc)
@@ -100,8 +102,10 @@ except Exception as e:
 if df is None:
     st.markdown('<div class="insight"><b>What DataPilot does</b><br/><span class="muted">Unlike a basic cleaner, DataPilot profiles your dataset, detects quality risks, flags statistical outliers, explains patterns, answers common data questions and exports a documented cleaning workflow.</span></div>',unsafe_allow_html=True)
     st.stop()
-if df.empty or df.shape[1]==0: st.error("This file has no usable data."); st.stop()
-if len(df)>500000: st.warning("Large dataset: analysis may take longer on free hosting.")
+try:
+    validate_dataframe_size(df)
+except ValueError as exc:
+    st.error(str(exc)); st.stop()
 # Avoid duplicate column labels causing ambiguous pandas operations.
 if df.columns.duplicated().any():
     df.columns=[f"{c}_{i+1}" if list(df.columns).count(c)>1 else c for i,c in enumerate(df.columns)]
