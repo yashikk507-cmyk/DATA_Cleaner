@@ -20,15 +20,23 @@ LARGE_UPLOAD_THRESHOLD = 5 * 1024 * 1024
 
 
 def require_login():
-    """Shared-password gate. Store only the PBKDF2 hash and salt in st.secrets."""
+    """Shared-password gate. Prefer PBKDF2 hash + salt; plain secret is supported for easy setup."""
     if st.session_state.get("authenticated") is True:
         return
     try:
         auth_config = st.secrets["auth"]
-        expected_hash = str(auth_config["password_hash"]).strip().lower()
-        salt = bytes.fromhex(str(auth_config["password_salt"]).strip())
-        if len(salt) < 16 or len(expected_hash) != 64:
-            raise ValueError("Invalid authentication secret format.")
+        expected_hash = str(auth_config.get("password_hash", "")).strip().lower()
+        salt_hex = str(auth_config.get("password_salt", "")).strip()
+        configured_password = str(auth_config.get("password", ""))
+        if expected_hash and salt_hex:
+            salt = bytes.fromhex(salt_hex)
+            if len(salt) < 16 or len(expected_hash) != 64:
+                raise ValueError("Invalid authentication secret format.")
+            auth_mode = "pbkdf2"
+        elif configured_password:
+            auth_mode = "plain"
+        else:
+            raise ValueError("Missing authentication password.")
     except Exception:
         st.error("DataPilot access is not configured. Ask the app owner to configure Streamlit secrets.")
         st.stop()
@@ -42,10 +50,14 @@ def require_login():
         if attempts >= 5:
             st.error("Too many attempts in this session. Start a new session or contact the app owner.")
         else:
-            candidate = hashlib.pbkdf2_hmac(
-                "sha256", password.encode("utf-8"), salt, 600_000
-            ).hex()
-            if hmac.compare_digest(candidate, expected_hash):
+            if auth_mode == "pbkdf2":
+                candidate = hashlib.pbkdf2_hmac(
+                    "sha256", password.encode("utf-8"), salt, 600_000
+                ).hex()
+                valid_password = hmac.compare_digest(candidate, expected_hash)
+            else:
+                valid_password = hmac.compare_digest(password, configured_password)
+            if valid_password:
                 st.session_state["authenticated"] = True
                 st.session_state["login_attempts"] = 0
                 st.rerun()
