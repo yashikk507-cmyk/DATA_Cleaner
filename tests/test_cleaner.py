@@ -55,3 +55,15 @@ def test_data_pilot_answers_revenue_from_currency_text_amount_column():
 def test_profile_infers_currency_text_as_numeric():
     profile = profile_dataset(pd.DataFrame({"amount": ["₹1,200", "₹800", None]}))
     assert "amount" in profile["numeric_summary"]["column"].tolist()
+
+
+def test_highest_handles_numeric_column_with_no_values():
+    df = pd.DataFrame({"sales": [float("nan"), float("nan")]})
+    answer = answer_question(df, "What is the highest sales?")
+    assert answer == "Column sales has no numeric values to analyse."
+
+
+def test_lowest_handles_numeric_column_with_no_values():
+    df = pd.DataFrame({"sales": [float("nan"), float("nan")]})
+    answer = answer_question(df, "What is the lowest sales?")
+    assert answer == "Column sales has no numeric values to analyse."

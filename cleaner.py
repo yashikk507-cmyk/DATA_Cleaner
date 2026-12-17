@@ -262,14 +262,20 @@ def answer_question(df: pd.DataFrame, question: str) -> str:
         col = choose_numeric_column()
         if col is None:
             return "Tell me which numeric column to rank. Available: " + ", ".join(map(str, numeric[:20]))
-        idx = numeric_data[col].idxmax()
-        return f"Highest **{col}**: **{numeric_data[col].loc[idx]}**, at row index **{idx}**."
+        values = numeric_data[col].dropna()
+        if values.empty:
+            return f"Column {col} has no numeric values to analyse."
+        idx = values.idxmax()
+        return f"Highest **{col}**: **{values.loc[idx]}**, at row index **{idx}**."
     if any(w in q for w in ("lowest", "minimum", "min", "smallest")):
         col = choose_numeric_column()
         if col is None:
             return "Tell me which numeric column to inspect. Available: " + ", ".join(map(str, numeric[:20]))
-        idx = numeric_data[col].idxmin()
-        return f"Lowest **{col}**: **{numeric_data[col].loc[idx]}**, at row index **{idx}**."
+        values = numeric_data[col].dropna()
+        if values.empty:
+            return f"Column {col} has no numeric values to analyse."
+        idx = values.idxmin()
+        return f"Lowest **{col}**: **{values.loc[idx]}**, at row index **{idx}**."
     if "unique" in q or "distinct" in q:
         return "\n".join(f"- **{c}**: {df[c].nunique(dropna=True):,} unique values" for c in df.columns)
     if "correlation" in q or "correlate" in q:
