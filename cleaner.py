@@ -248,16 +248,28 @@ def answer_question(df: pd.DataFrame, question: str) -> str:
         return "Missing values by column:\n" + "\n".join(f"- **{k}**: {int(v):,} ({v/max(len(df),1)*100:.1f}%)" for k, v in m.items())
     if any(w in q for w in ("average", "mean", "avg", "median", "total", "sum")):
         col = choose_numeric_column()
+        metric = "median" if "median" in q else ("total" if any(w in q for w in ("total", "sum")) else "average")
+        if col is None and metric == "average":
+            if not numeric:
+                return "This dataset has no numeric columns to analyse."
+            results = []
+            for name in numeric[:20]:
+                values = numeric_data[name].dropna()
+                if not values.empty:
+                    results.append(f"- **{name}**: {values.mean():,.3f}")
+            if not results:
+                return "The numeric columns do not contain values to average."
+            return "Average of each numeric column:\n" + "\n".join(results)
         if col is None:
             return "Which numeric column should I analyse? Available columns: " + ", ".join(map(str, numeric[:20]))
         s = numeric_data[col].dropna()
         if s.empty:
             return f"Column {col} has no numeric values to analyse."
-        if "median" in q:
+        if metric == "median":
             return f"The median of **{col}** is **{s.median():,.3f}**."
-        if "total" in q or "sum" in q:
+        if metric == "total":
             return f"The total of **{col}** is **{s.sum():,.3f}**."
-        return f"The {'average' if not any(w in q for w in ('median',)) else 'median'} of **{col}** is **{s.mean():,.3f}**."
+        return f"The average of **{col}** is **{s.mean():,.3f}**."
     if any(w in q for w in ("highest", "maximum", "max", "largest", "top")):
         col = choose_numeric_column()
         if col is None:
