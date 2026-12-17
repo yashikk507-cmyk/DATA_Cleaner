@@ -6,6 +6,7 @@ import pytest
 
 from security import (
     MAX_UPLOAD_BYTES,
+    MAX_CSV_COLUMNS,
     validate_dataframe_size,
     validate_file_content,
     validate_upload,
@@ -64,8 +65,8 @@ def test_rejects_invalid_json():
 
 
 def test_rejects_dataframe_over_column_limit():
-    df = pd.DataFrame([[1] * 501])
-    with pytest.raises(ValueError, match="500-column"):
+    df = pd.DataFrame([[1] * (MAX_CSV_COLUMNS + 1)])
+    with pytest.raises(ValueError, match="200-column"):
         validate_dataframe_size(df)
 
 
@@ -99,3 +100,30 @@ def test_sanitises_formula_like_categorical_text():
     source = pd.DataFrame({"category_text": pd.Series(["=2+2", "\ttext"], dtype="category")})
     result = safe_export_dataframe(source)
     assert result["category_text"].tolist() == ["'=2+2", "'\ttext"]
+
+
+
+def _minimal_xlsx(entries):
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name in entries:
+            archive.writestr(name, "<workbook/>")
+    return output.getvalue()
+
+
+def test_rejects_xlsx_parent_directory_traversal():
+    raw = _minimal_xlsx(["[Content_Types].xml", "xl/workbook.xml", "../outside.xml"])
+    with pytest.raises(ValueError, match="unsafe archive path"):
+        validate_upload("book.xlsx", raw)
+
+
+def test_rejects_xlsx_windows_path_separator():
+    raw = _minimal_xlsx(["[Content_Types].xml", "xl/workbook.xml", r"xl\\..\\outside.xml"])
+    with pytest.raises(ValueError, match="unsafe archive path"):
+        validate_upload("book.xlsx", raw)
+
+
+def test_rejects_xlsx_windows_drive_prefix():
+    raw = _minimal_xlsx(["[Content_Types].xml", "xl/workbook.xml", "C:/outside.xml"])
+    with pytest.raises(ValueError, match="unsafe archive path"):
+        validate_upload("book.xlsx", raw)
