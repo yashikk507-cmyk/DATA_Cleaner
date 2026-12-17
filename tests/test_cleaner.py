@@ -67,3 +67,19 @@ def test_lowest_handles_numeric_column_with_no_values():
     df = pd.DataFrame({"sales": [float("nan"), float("nan")]})
     answer = answer_question(df, "What is the lowest sales?")
     assert answer == "Column sales has no numeric values to analyse."
+
+
+
+def test_average_without_column_returns_average_for_all_numeric_columns():
+    df = pd.DataFrame({"rating": [3, 4, 5], "duration_days": [2, 4, 6], "name": ["A", "B", "C"]})
+    answer = answer_question(df, "Average")
+    assert "Average of each numeric column" in answer
+    assert "**rating**: 4.000" in answer
+    assert "**duration_days**: 4.000" in answer
+    assert "Which numeric column" not in answer
+
+
+def test_average_named_column_returns_only_that_column():
+    df = pd.DataFrame({"rating": [3, 4, 5], "duration_days": [2, 4, 6]})
+    answer = answer_question(df, "Average rating")
+    assert answer == "The average of **rating** is **4.000**."
