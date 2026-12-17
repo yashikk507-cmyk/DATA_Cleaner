@@ -1,6 +1,6 @@
 """DataPilot — a free dataset intelligence studio. No paid AI/API required."""
 from __future__ import annotations
-import io, json, html
+import io, json, html, re
 from datetime import datetime, timezone
 from pathlib import Path
 import pandas as pd
