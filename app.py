@@ -156,6 +156,30 @@ def load_file(file):
         )
     raise ValueError("Supported file types are CSV, XLSX, XLS and JSON.")
 
+def safe_profile(df):
+    try:
+        return profile_dataset(df)
+    except Exception:
+        st.error("We couldn't safely analyse this dataset. Try a smaller or simpler file.")
+        st.stop()
+
+
+def safe_clean(df, **options):
+    try:
+        return clean_dataset(df, **options)
+    except Exception:
+        st.error("The selected cleaning options could not be applied safely to this dataset.")
+        st.stop()
+
+
+def safe_answer(df, question):
+    try:
+        return answer_question(df, question)
+    except Exception:
+        st.error("We couldn't answer that question for this dataset.")
+        return
+
+
 def excel_export(df, profile, report):
     b=io.BytesIO()
     with pd.ExcelWriter(b,engine="openpyxl") as w:
@@ -212,7 +236,7 @@ except ValueError as exc:
 # Avoid duplicate column labels causing ambiguous pandas operations.
 if df.columns.duplicated().any():
     df.columns=[f"{c}_{i+1}" if list(df.columns).count(c)>1 else c for i,c in enumerate(df.columns)]
-profile=profile_dataset(df)
+profile=safe_profile(df)
 st.caption(f"Analysing **{source}** · {len(df):,} rows × {df.shape[1]:,} columns")
 st.markdown('<div class="section">Your dataset at a glance</div>',unsafe_allow_html=True)
 a,b,c,d,e=st.columns(5)
@@ -252,7 +276,7 @@ with qcol: question=st.text_input("Your question",placeholder="e.g. What is the 
 with askcol:
     st.write(""); ask=st.button("Ask DataPilot",type="primary",use_container_width=True)
 if ask:
-    st.text(answer_question(df, question))
+    st.text(safe_answer(df, question))
 st.caption("Try: How many rows? · Show missing values · Any duplicates? · What is the average revenue? · Show correlations")
 
 st.markdown('<div class="section">Explore your data</div>',unsafe_allow_html=True)
@@ -305,7 +329,7 @@ with t3:
     case={"Trim spaces only":None,"Lowercase":"lower","Title Case":"title","UPPERCASE":"upper"}[case_label]
     missing={"Keep as-is":"keep","Fill numeric mean / text mode":"fill_mean","Drop incomplete rows":"drop_rows","Drop columns containing missing values":"drop_columns","Fill with custom value":"fill_value"}[miss_label]
     outlier={"Keep (recommended)":"keep","Clip to IQR bounds":"clip","Remove rows containing outliers":"remove"}[out_label]
-    cleaned,report=clean_dataset(df,text_case=case,drop_duplicates=dedup,missing_strategy=missing,fill_value=custom,convert_types=conv,remove_empty_rows=empty,outlier_strategy=outlier)
+    cleaned,report=safe_clean(df,text_case=case,drop_duplicates=dedup,missing_strategy=missing,fill_value=custom,convert_types=conv,remove_empty_rows=empty,outlier_strategy=outlier)
     p1,p2,p3,p4=st.columns(4)
     p1.metric("Rows after",f"{len(cleaned):,}",delta=f"{len(cleaned)-len(df):+,}")
     p2.metric("Duplicates removed",f"{report['duplicates_removed']:,}")
@@ -320,8 +344,8 @@ with t4:
     st.markdown("**Download your analysis-ready files and transparent audit trail.**")
     # Recompute defaults safely if user has not visited the cleaning tab.
     if "cleaned" not in locals():
-        cleaned,report=clean_dataset(df)
-    cleaned_profile=profile_dataset(cleaned)
+        cleaned,report=safe_clean(df)
+    cleaned_profile=safe_profile(cleaned)
     audit={"product":"DataPilot","generated_at_utc":datetime.now(timezone.utc).isoformat(),"source":source,"original_shape":list(df.shape),"cleaned_shape":list(cleaned.shape),"profile":{"completeness":profile["completeness"],"missing_cells":profile["missing_cells"],"duplicate_rows":profile["duplicate_rows"]},"cleaning_log":report["changes"],"limitations":"Findings are deterministic statistical checks, not guarantees of data correctness."}
     z1,z2,z3=st.columns(3)
     z1.download_button("⬇️ Cleaned CSV",safe_export_dataframe(cleaned).to_csv(index=False).encode("utf-8-sig"),file_name="datapilot_cleaned.csv",mime="text/csv",use_container_width=True)
@@ -329,4 +353,4 @@ with t4:
     z3.download_button("🧾 JSON audit report",json.dumps(audit,indent=2,default=str),file_name="datapilot_audit.json",mime="application/json",use_container_width=True)
     st.json(audit)
 st.markdown("---")
-st.markdown('<div class="muted">Uploads are processed on Streamlit Cloud servers during your current session. DataPilot does not intentionally save uploaded files to persistent app storage. Streamlit Cloud infrastructure may process operational metadata. This is a public-hosted service: do not upload sensitive, confidential, personal, financial, medical or regulated data. Statistical outliers may be valid observations.</div>',unsafe_allow_html=True)
+st.markdown('<div class="muted">Uploads are processed on Streamlit Cloud servers during your current session. DataPilot does not intentionally save uploaded files to persistent app storage. Streamlit Cloud infrastructure may process operational metadata. This shared cloud-hosted service is not designed for sensitive information: do not upload confidential, personal, financial, medical or regulated data. Statistical outliers may be valid observations.</div>',unsafe_allow_html=True)
