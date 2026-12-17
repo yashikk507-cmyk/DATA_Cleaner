@@ -1,13 +1,13 @@
 """DataPilot — a free dataset intelligence studio. No paid AI/API required."""
 from __future__ import annotations
-import io, json
+import io, json, html
 from datetime import datetime, timezone
 from pathlib import Path
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 from cleaner import clean_dataset, profile_dataset, answer_question
-from security import validate_upload, validate_file_content, validate_dataframe_size
+from security import validate_upload, validate_file_content, validate_dataframe_size, safe_export_dataframe
 
 st.set_page_config(page_title="DataPilot | Dataset Intelligence", page_icon="🧭", layout="wide")
 st.markdown("""
@@ -75,9 +75,9 @@ def load_file(file):
 def excel_export(df, profile, report):
     b=io.BytesIO()
     with pd.ExcelWriter(b,engine="openpyxl") as w:
-        df.to_excel(w,index=False,sheet_name="Data")
-        profile["column_profile"].to_excel(w,index=False,sheet_name="Column Profile")
-        profile["outlier_summary"].to_excel(w,index=False,sheet_name="Outliers")
+        safe_export_dataframe(df).to_excel(w,index=False,sheet_name="Data")
+        safe_export_dataframe(profile["column_profile"]).to_excel(w,index=False,sheet_name="Column Profile")
+        safe_export_dataframe(profile["outlier_summary"]).to_excel(w,index=False,sheet_name="Outliers")
         pd.DataFrame({"Action":report["changes"]}).to_excel(w,index=False,sheet_name="Cleaning Log")
     return b.getvalue()
 
@@ -122,14 +122,14 @@ e.metric("Potential outliers",f"{int(profile['outlier_summary']['outliers'].sum(
 findings=[]
 if profile["missing_cells"]:
     worst=profile["missing_by_column"].sort_values("missing",ascending=False).iloc[0]
-    findings.append(("🔴 Data gaps",f"{profile['missing_cells']:,} missing cells. Most affected: {worst['column']} ({int(worst['missing'])} missing; {worst['missing_pct']:.1f}%).","Review missing-value strategy"))
+    findings.append(("🔴 Data gaps",f"{profile['missing_cells']:,} missing cells. Most affected: {html.escape(str(worst['column']))} ({int(worst['missing'])} missing; {worst['missing_pct']:.1f}%).","Review missing-value strategy"))
 if profile["duplicate_rows"]:
     findings.append(("🟠 Repeated records",f"{profile['duplicate_rows']:,} exact duplicate rows may inflate counts or totals.","Review duplicate removal"))
 if not profile["outlier_summary"].empty and profile["outlier_summary"]["outliers"].sum():
     top=profile["outlier_summary"].sort_values("outliers",ascending=False).iloc[0]
-    findings.append(("🟡 Unusual numeric values",f"{int(top['outliers'])} potential outliers in {top['column']}. These are statistical flags, not necessarily errors.","Investigate before changing"))
+    findings.append(("🟡 Unusual numeric values",f"{int(top['outliers'])} potential outliers in {html.escape(str(top['column']))}. These are statistical flags, not necessarily errors.","Investigate before changing"))
 if profile["constant_columns"]:
-    findings.append(("🔵 Low-information columns","Constant columns: "+", ".join(profile["constant_columns"][:8]),"Consider removing if not needed"))
+    findings.append(("🔵 Low-information columns","Constant columns: "+", ".join(html.escape(str(name)) for name in profile["constant_columns"][:8]),"Consider removing if not needed"))
 if not findings: findings.append(("🟢 No major issues detected","No missing cells, exact duplicates or obvious IQR outliers were detected by these checks.","Continue to explore"))
 left,right=st.columns([1.2,1],gap="large")
 with left:
@@ -222,7 +222,7 @@ with t4:
     cleaned_profile=profile_dataset(cleaned)
     audit={"product":"DataPilot","generated_at_utc":datetime.now(timezone.utc).isoformat(),"source":source,"original_shape":list(df.shape),"cleaned_shape":list(cleaned.shape),"profile":{"completeness":profile["completeness"],"missing_cells":profile["missing_cells"],"duplicate_rows":profile["duplicate_rows"]},"cleaning_log":report["changes"],"limitations":"Findings are deterministic statistical checks, not guarantees of data correctness."}
     z1,z2,z3=st.columns(3)
-    z1.download_button("⬇️ Cleaned CSV",cleaned.to_csv(index=False).encode("utf-8-sig"),file_name="datapilot_cleaned.csv",mime="text/csv",use_container_width=True)
+    z1.download_button("⬇️ Cleaned CSV",safe_export_dataframe(cleaned).to_csv(index=False).encode("utf-8-sig"),file_name="datapilot_cleaned.csv",mime="text/csv",use_container_width=True)
     z2.download_button("📗 Excel workbook",excel_export(cleaned,cleaned_profile,report),file_name="datapilot_analysis.xlsx",mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",use_container_width=True)
     z3.download_button("🧾 JSON audit report",json.dumps(audit,indent=2,default=str),file_name="datapilot_audit.json",mime="application/json",use_container_width=True)
     st.json(audit)
