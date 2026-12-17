@@ -94,7 +94,8 @@ def test_sanitises_tab_and_carriage_return_prefixes():
     assert result["text"].iloc[1].startswith("'\r")
     assert result["text"].iloc[2] == " safe"
 
+
 def test_sanitises_formula_like_categorical_text():
-    source = pd.DataFrame({"category_text": pd.Series(["=2+2", "\\ttext"], dtype="category")})
+    source = pd.DataFrame({"category_text": pd.Series(["=2+2", "\ttext"], dtype="category")})
     result = safe_export_dataframe(source)
-    assert result["category_text"].tolist() == ["'=2+2", "'\\ttext"]
+    assert result["category_text"].tolist() == ["'=2+2", "'\ttext"]
