@@ -78,7 +78,7 @@ def excel_export(df, profile, report):
         safe_export_dataframe(df).to_excel(w,index=False,sheet_name="Data")
         safe_export_dataframe(profile["column_profile"]).to_excel(w,index=False,sheet_name="Column Profile")
         safe_export_dataframe(profile["outlier_summary"]).to_excel(w,index=False,sheet_name="Outliers")
-        pd.DataFrame({"Action":report["changes"]}).to_excel(w,index=False,sheet_name="Cleaning Log")
+        safe_export_dataframe(pd.DataFrame({"Action":report["changes"]})).to_excel(w,index=False,sheet_name="Cleaning Log")
     return b.getvalue()
 
 # Controls live in the main page, never in a sidebar.
