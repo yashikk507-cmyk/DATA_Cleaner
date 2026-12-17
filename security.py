@@ -188,9 +188,10 @@ def safe_export_dataframe(df):
             return "'" + value
         return value
 
+    # Map every column so newer pandas string dtypes are handled as well as
+    # object/category columns. Non-string scalar values pass through unchanged.
     for column in safe.columns:
-        if safe[column].dtype == object or str(safe[column].dtype) in {"string", "category"}:
-            safe[column] = safe[column].astype(object).map(neutralise)
+        safe[column] = safe[column].map(neutralise)
     return safe
 
 def validate_dataframe_size(df) -> None:
