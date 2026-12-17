@@ -52,7 +52,7 @@ footer{visibility:hidden}
 """,unsafe_allow_html=True)
 st.markdown("""
 <div class="hero">
- <div class="tag">✦ DATA INTELLIGENCE · YOUR PRIVATE WORKSPACE</div>
+ <div class="tag">✦ DATA INTELLIGENCE · SESSION-BASED ANALYSIS</div>
  <h1>Meet your data,<br>in a whole new light.</h1>
  <p>Clean with confidence. Discover what matters. Turn messy spreadsheets into decision-ready insights — all in one beautifully simple workspace.</p>
 </div>
