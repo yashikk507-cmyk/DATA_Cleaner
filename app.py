@@ -12,59 +12,10 @@ from security import validate_upload, validate_file_content, validate_dataframe_
 st.set_page_config(page_title="DataPilot | Dataset Intelligence", page_icon="🧭", layout="wide")
 
 import hashlib
-import hmac
 
 MAX_UPLOADS_PER_SESSION = 5
 MAX_LARGE_UPLOADS_PER_SESSION = 2
 LARGE_UPLOAD_THRESHOLD = 5 * 1024 * 1024
-
-
-def require_login():
-    """Shared-password gate. Prefer PBKDF2 hash + salt; plain secret is supported for easy setup."""
-    if st.session_state.get("authenticated") is True:
-        return
-    try:
-        auth_config = st.secrets["auth"]
-        expected_hash = str(auth_config.get("password_hash", "")).strip().lower()
-        salt_hex = str(auth_config.get("password_salt", "")).strip()
-        configured_password = str(auth_config.get("password", ""))
-        if expected_hash and salt_hex:
-            salt = bytes.fromhex(salt_hex)
-            if len(salt) < 16 or len(expected_hash) != 64:
-                raise ValueError("Invalid authentication secret format.")
-            auth_mode = "pbkdf2"
-        elif configured_password:
-            auth_mode = "plain"
-        else:
-            raise ValueError("Missing authentication password.")
-    except Exception:
-        st.error("DataPilot access is not configured. Ask the app owner to configure Streamlit secrets.")
-        st.stop()
-    st.title("DataPilot · Sign in")
-    st.caption("Enter the access password provided by the app owner.")
-    with st.form("login_form", clear_on_submit=True):
-        password = st.text_input("Access password", type="password")
-        submitted = st.form_submit_button("Unlock DataPilot", type="primary")
-    if submitted:
-        attempts = int(st.session_state.get("login_attempts", 0))
-        if attempts >= 5:
-            st.error("Too many attempts in this session. Start a new session or contact the app owner.")
-        else:
-            if auth_mode == "pbkdf2":
-                candidate = hashlib.pbkdf2_hmac(
-                    "sha256", password.encode("utf-8"), salt, 600_000
-                ).hex()
-                valid_password = hmac.compare_digest(candidate, expected_hash)
-            else:
-                valid_password = hmac.compare_digest(password, configured_password)
-            if valid_password:
-                st.session_state["authenticated"] = True
-                st.session_state["login_attempts"] = 0
-                st.rerun()
-            else:
-                st.session_state["login_attempts"] = attempts + 1
-                st.error("Incorrect password.")
-    st.stop()
 
 
 def enforce_session_upload_quota(file_bytes: bytes, filename: str) -> None:
@@ -83,10 +34,7 @@ def enforce_session_upload_quota(file_bytes: bytes, filename: str) -> None:
         st.session_state["large_upload_count"] = large_count + 1
 
 
-require_login()
-if st.button("Sign out", key="sign_out"):
-    st.session_state["authenticated"] = False
-    st.rerun()
+
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
