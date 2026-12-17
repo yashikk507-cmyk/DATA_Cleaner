@@ -83,4 +83,6 @@ def test_neutralises_spreadsheet_formula_injection():
         "'=1+1", "'  @SUM(A1:A2)", "'+cmd", "'-not-a-number", "ordinary"
     ]
     assert safe["numeric"].tolist() == [1, 2, 3, 4, 5]
-    assert source.iloc[0, 0] == "=1+1"\n    header_payload = pd.DataFrame([[1]], columns=["=HYPERLINK(\"https://bad.example\")"])\n    assert safe_export_dataframe(header_payload).columns[0].startswith("\\'=")
+    assert source.iloc[0, 0] == "=1+1"
+    header_payload = pd.DataFrame([[1]], columns=["=HYPERLINK('https://bad.example')"])
+    assert safe_export_dataframe(header_payload).columns[0].startswith("'=")
