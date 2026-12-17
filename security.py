@@ -149,7 +149,7 @@ def safe_export_dataframe(df):
     """Neutralise spreadsheet formula-like strings in a copy before export."""
     safe = df.copy()
     safe.columns = [
-        "'" + str(column) if str(column).lstrip(" \\t\\r\\n\\x00").startswith(("=", "+", "-", "@")) else column
+        "'" + str(column) if str(column).lstrip().startswith(("=", "+", "-", "@")) else column
         for column in safe.columns
     ]
     for column in safe.select_dtypes(include=["object", "string"]).columns:
