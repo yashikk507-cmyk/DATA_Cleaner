@@ -34,8 +34,10 @@ def require_login():
         st.stop()
     st.title("DataPilot · Sign in")
     st.caption("Enter the access password provided by the app owner.")
-    password = st.text_input("Access password", type="password", key="login_password")
-    if st.button("Unlock DataPilot", type="primary"):
+    with st.form("login_form", clear_on_submit=True):
+        password = st.text_input("Access password", type="password")
+        submitted = st.form_submit_button("Unlock DataPilot", type="primary")
+    if submitted:
         attempts = int(st.session_state.get("login_attempts", 0))
         if attempts >= 5:
             st.error("Too many attempts in this session. Start a new session or contact the app owner.")
