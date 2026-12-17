@@ -180,6 +180,14 @@ def safe_answer(df, question):
         return
 
 
+def safe_excel_export(df, profile, report):
+    try:
+        return excel_export(df, profile, report)
+    except Exception:
+        st.error("We couldn't prepare the Excel workbook safely. Try exporting the cleaned CSV instead.")
+        st.stop()
+
+
 def excel_export(df, profile, report):
     b=io.BytesIO()
     with pd.ExcelWriter(b,engine="openpyxl") as w:
@@ -349,7 +357,7 @@ with t4:
     audit={"product":"DataPilot","generated_at_utc":datetime.now(timezone.utc).isoformat(),"source":source,"original_shape":list(df.shape),"cleaned_shape":list(cleaned.shape),"profile":{"completeness":profile["completeness"],"missing_cells":profile["missing_cells"],"duplicate_rows":profile["duplicate_rows"]},"cleaning_log":report["changes"],"limitations":"Findings are deterministic statistical checks, not guarantees of data correctness."}
     z1,z2,z3=st.columns(3)
     z1.download_button("⬇️ Cleaned CSV",safe_export_dataframe(cleaned).to_csv(index=False).encode("utf-8-sig"),file_name="datapilot_cleaned.csv",mime="text/csv",use_container_width=True)
-    z2.download_button("📗 Excel workbook",excel_export(cleaned,cleaned_profile,report),file_name="datapilot_analysis.xlsx",mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",use_container_width=True)
+    z2.download_button("📗 Excel workbook",safe_excel_export(cleaned,cleaned_profile,report),file_name="datapilot_analysis.xlsx",mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",use_container_width=True)
     z3.download_button("🧾 JSON audit report",json.dumps(audit,indent=2,default=str),file_name="datapilot_audit.json",mime="application/json",use_container_width=True)
     st.json(audit)
 st.markdown("---")
