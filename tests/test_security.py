@@ -88,8 +88,8 @@ def test_neutralises_spreadsheet_formula_injection():
     assert safe_export_dataframe(header_payload).columns[0].startswith("'=")
 
 def test_sanitises_tab_and_carriage_return_prefixes():
-    source = pd.DataFrame({"text": ["\\t=1+1", "\\r@SUM(A1:A2)", " safe"]})
+    source = pd.DataFrame({"text": ["\t=1+1", "\r@SUM(A1:A2)", " safe"]})
     result = safe_export_dataframe(source)
-    assert result["text"].iloc[0].startswith("'\\t")
-    assert result["text"].iloc[1].startswith("'\\r")
+    assert result["text"].iloc[0].startswith("'\t")
+    assert result["text"].iloc[1].startswith("'\r")
     assert result["text"].iloc[2] == " safe"
