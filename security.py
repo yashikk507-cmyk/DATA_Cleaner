@@ -159,22 +159,27 @@ def _validate_json_structure(raw: bytes) -> None:
 
 
 def safe_export_dataframe(df):
-    """Neutralise spreadsheet formula-like strings in a copy before export."""
+    """Neutralise spreadsheet formula-like text and headers before export."""
     safe = df.copy()
     safe.columns = [
-        "'" + str(column) if str(column).startswith(("\\t", "\\r")) or str(column).lstrip().startswith(("=", "+", "-", "@")) else column
+        "'" + str(column)
+        if str(column).startswith(("\t", "\r"))
+        or str(column).lstrip().startswith(("=", "+", "-", "@"))
+        else column
         for column in safe.columns
     ]
+
+    def neutralise(value):
+        if not isinstance(value, str):
+            return value
+        probe = value.lstrip(" \t\r\n\x00")
+        if value.startswith(("\t", "\r")) or probe.startswith(("=", "+", "-", "@")):
+            return "'" + value
+        return value
+
     for column in safe.columns:
         if safe[column].dtype == object or str(safe[column].dtype) in {"string", "category"}:
-        def neutralise(value):
-            if not isinstance(value, str):
-                return value
-            probe = value.lstrip(" \t\r\n\x00")
-            if value.startswith(("\\t", "\\r")) or probe.startswith(("=", "+", "-", "@")):
-                return "'" + value
-            return value
-        safe[column] = safe[column].astype(object).map(neutralise)
+            safe[column] = safe[column].astype(object).map(neutralise)
     return safe
 
 def validate_dataframe_size(df) -> None:
