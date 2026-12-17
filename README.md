@@ -2,7 +2,7 @@
 
 DataPilot is a free, open-source dataset analysis and preparation workspace built with Python, pandas, Plotly and Streamlit.
 
-It is designed to do more than remove duplicates: it profiles a dataset, surfaces explainable data-quality findings, explores distributions and correlations, answers a useful subset of natural-language questions locally, and exports cleaned data with an audit trail.
+It is designed to do more than remove duplicates: it profiles a dataset, surfaces explainable data-quality findings, explores distributions and correlations, answers a useful subset of natural-language questions during the server-side session, and exports cleaned data with an audit trail.
 
 ## Live app
 
@@ -18,7 +18,7 @@ https://datacleaner-vkvsxf9hmc3kvfk7seuhjh.streamlit.app
 - Flag potential numeric outliers using the 1.5 × IQR rule.
 
 ### Ask your data
-The built-in DataPilot assistant answers common questions using local pandas calculations:
+The built-in DataPilot assistant answers common questions using pandas calculations on the Streamlit Cloud server during the current session:
 - How many rows or columns are in this dataset?
 - Which columns contain missing values?
 - Are there duplicate rows?
@@ -56,7 +56,7 @@ Statistical outliers are flags, not proof of errors. Correlation does not establ
 
 ## Security
 
-See [SECURITY.md](SECURITY.md) for implemented upload/export protections, deployment limitations, and a production security checklist. Upload validation is not a substitute for authentication or private deployment controls. Do not submit sensitive data to the public hosted app.
+See [SECURITY.md](SECURITY.md) for implemented upload/export protections, deployment limitations, and a production security checklist. The app now includes a shared-password gate configured through Streamlit secrets. Prefer Streamlit Community Cloud's native private-app sharing with named email invitations. Uploaded data is processed on the hosting server during the session; do not submit sensitive data.
 
 ## Run locally
 
@@ -94,5 +94,4 @@ pytest -q
 - `app.py` — Streamlit interface and visual analytics
 - `cleaner.py` — cleaning, profiling and local question-answering engine
 - `tests/test_cleaner.py` — unit tests
-- `sample_messy_data.csv` — demo dataset
 - `requirements.txt` — Python dependencies
