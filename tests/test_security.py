@@ -9,6 +9,7 @@ from security import (
     validate_dataframe_size,
     validate_file_content,
     validate_upload,
+    safe_export_dataframe,
 )
 
 
@@ -71,3 +72,15 @@ def test_rejects_dataframe_over_column_limit():
 def test_rejects_empty_dataframe():
     with pytest.raises(ValueError, match="no usable data"):
         validate_dataframe_size(pd.DataFrame())
+
+def test_neutralises_spreadsheet_formula_injection():
+    source = pd.DataFrame({
+        "user_text": ["=1+1", "  @SUM(A1:A2)", "+cmd", "-not-a-number", "ordinary"],
+        "numeric": [1, 2, 3, 4, 5],
+    })
+    safe = safe_export_dataframe(source)
+    assert safe["user_text"].tolist() == [
+        "'=1+1", "'  @SUM(A1:A2)", "'+cmd", "'-not-a-number", "ordinary"
+    ]
+    assert safe["numeric"].tolist() == [1, 2, 3, 4, 5]
+    assert source.iloc[0, 0] == "=1+1"
