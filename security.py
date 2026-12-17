@@ -165,7 +165,8 @@ def safe_export_dataframe(df):
         "'" + str(column) if str(column).startswith(("\\t", "\\r")) or str(column).lstrip().startswith(("=", "+", "-", "@")) else column
         for column in safe.columns
     ]
-    for column in safe.select_dtypes(include=["object", "string"]).columns:
+    for column in safe.columns:
+        if safe[column].dtype == object or str(safe[column].dtype) in {"string", "category"}:
         def neutralise(value):
             if not isinstance(value, str):
                 return value
@@ -173,7 +174,7 @@ def safe_export_dataframe(df):
             if value.startswith(("\\t", "\\r")) or probe.startswith(("=", "+", "-", "@")):
                 return "'" + value
             return value
-        safe[column] = safe[column].map(neutralise)
+        safe[column] = safe[column].astype(object).map(neutralise)
     return safe
 
 def validate_dataframe_size(df) -> None:
