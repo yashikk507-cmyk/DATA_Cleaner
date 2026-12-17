@@ -55,6 +55,7 @@ div[data-testid="stMetric"]{background:#111d32;border:1px solid #263a59;border-r
 [data-testid="stMetricLabel"]{color:#aeb8ca!important;font-weight:650}
 [data-testid="stMetricValue"]{color:#f4f6fb!important;font-family:'Manrope',sans-serif;font-weight:800}
 .insight{background:#111f35;border:1px solid #294064;border-left:5px solid #79a5ff;border-radius:18px;padding:17px 18px;margin:9px 0;box-shadow:0 7px 22px rgba(0,0,0,.14);color:#f1f3f8}
+.answer-card{background:linear-gradient(135deg,#111f35 0%,#172943 100%);border:1px solid #30496d;border-left:4px solid #79a5ff;border-radius:16px;padding:19px 21px;margin:12px 0 18px;box-shadow:0 10px 28px rgba(0,0,0,.2);color:#f3f6fc;line-height:1.8;overflow-wrap:anywhere}.answer-card .answer-kicker{font-size:.7rem;letter-spacing:1.4px;text-transform:uppercase;color:#9eb9ee;font-weight:800;margin-bottom:8px}.answer-card .answer-body{font-size:.98rem;color:#e8edf7}.answer-card strong{color:#fff;font-weight:800}
 div[data-testid="stTabs"]{background:transparent;border-bottom:1px solid #28364b;padding:5px 0 10px}
 div[data-testid="stTabs"] button{font-weight:650;border-radius:10px 10px 0 0;padding:10px 12px;color:#c2c8d3}
 div[data-testid="stTabs"] button[aria-selected="true"]{color:#ed5264;border-bottom:3px solid #ed5264;background:transparent}
@@ -241,7 +242,17 @@ with qcol: question=st.text_input("Your question",placeholder="e.g. What is the 
 with askcol:
     st.write(""); ask=st.button("Ask DataPilot",type="primary",use_container_width=True)
 if ask:
-    st.text(safe_answer(df, question))
+    answer = safe_answer(df, question)
+    if answer:
+        safe_answer_html = html.escape(str(answer))
+        safe_answer_html = re.sub(r"\\*\\*(.+?)\\*\\*", r"<strong>\\1</strong>", safe_answer_html)
+        safe_answer_html = safe_answer_html.replace("\\n", "<br>")
+        st.markdown(
+            '<div class="answer-card"><div class="answer-kicker">✦ DataPilot insight</div><div class="answer-body">'
+            + safe_answer_html
+            + "</div></div>",
+            unsafe_allow_html=True,
+        )
 st.caption("Try: How many rows? · Show missing values · Any duplicates? · What is the average revenue? · Show correlations")
 
 st.markdown('<div class="section">Explore your data</div>',unsafe_allow_html=True)
