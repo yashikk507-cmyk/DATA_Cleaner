@@ -57,7 +57,7 @@ def _validate_xlsx_archive(raw: bytes) -> None:
                 if member.file_size > MAX_UNCOMPRESSED_XLSX_BYTES:
                     raise ValueError("An Excel workbook component exceeds the safety limit.")
             if expanded > MAX_UNCOMPRESSED_XLSX_BYTES:
-                raise ValueError("Excel workbook expands beyond the 200 MB safety limit.")
+                raise ValueError("Excel workbook expands beyond the 100 MB safety limit.")
             required = {"[Content_Types].xml", "xl/workbook.xml"}
             if not required.issubset(set(names)):
                 raise ValueError("The XLSX file is not a valid Excel workbook.")
