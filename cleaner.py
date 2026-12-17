@@ -274,20 +274,46 @@ def answer_question(df: pd.DataFrame, question: str) -> str:
         col = choose_numeric_column()
         if col is None:
             return "Tell me which numeric column to rank. Available: " + ", ".join(map(str, numeric[:20]))
-        values = numeric_data[col].dropna()
-        if values.empty:
+        values = numeric_data[col]
+        valid_positions = values.notna().to_numpy().nonzero()[0]
+        if len(valid_positions) == 0:
             return f"Column {col} has no numeric values to analyse."
-        idx = values.idxmax()
-        return f"Highest **{col}**: **{values.loc[idx]}**, at row index **{idx}**."
+        position = int(valid_positions[int(values.iloc[valid_positions].to_numpy().argmax())])
+        highest = float(values.iloc[position])
+        details = []
+        for detail_col, detail_value in df.iloc[position].items():
+            if detail_col == col or pd.isna(detail_value):
+                continue
+            label = str(detail_col).replace("_", " ").strip().title()
+            details.append(f"**{label}:** {str(detail_value).strip()}")
+            if len(details) == 4:
+                break
+        result = f"Highest **{col}** is **{highest:,.2f}**."
+        if details:
+            result += "\\n**Record details:** " + " · ".join(details)
+        return result
     if any(w in q for w in ("lowest", "minimum", "min", "smallest")):
         col = choose_numeric_column()
         if col is None:
             return "Tell me which numeric column to inspect. Available: " + ", ".join(map(str, numeric[:20]))
-        values = numeric_data[col].dropna()
-        if values.empty:
+        values = numeric_data[col]
+        valid_positions = values.notna().to_numpy().nonzero()[0]
+        if len(valid_positions) == 0:
             return f"Column {col} has no numeric values to analyse."
-        idx = values.idxmin()
-        return f"Lowest **{col}**: **{values.loc[idx]}**, at row index **{idx}**."
+        position = int(valid_positions[int(values.iloc[valid_positions].to_numpy().argmin())])
+        lowest = float(values.iloc[position])
+        details = []
+        for detail_col, detail_value in df.iloc[position].items():
+            if detail_col == col or pd.isna(detail_value):
+                continue
+            label = str(detail_col).replace("_", " ").strip().title()
+            details.append(f"**{label}:** {str(detail_value).strip()}")
+            if len(details) == 4:
+                break
+        result = f"Lowest **{col}** is **{lowest:,.2f}**."
+        if details:
+            result += "\\n**Record details:** " + " · ".join(details)
+        return result
     if "unique" in q or "distinct" in q:
         return "\n".join(f"- **{c}**: {df[c].nunique(dropna=True):,} unique values" for c in df.columns)
     if "correlation" in q or "correlate" in q:
