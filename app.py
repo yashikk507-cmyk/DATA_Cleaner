@@ -7,9 +7,72 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 from cleaner import clean_dataset, profile_dataset, answer_question
-from security import validate_upload, validate_file_content, validate_dataframe_size, safe_export_dataframe
+from security import validate_upload, validate_file_content, validate_dataframe_size, safe_export_dataframe, MAX_CSV_ROWS
 
 st.set_page_config(page_title="DataPilot | Dataset Intelligence", page_icon="🧭", layout="wide")
+
+import hashlib
+import hmac
+
+MAX_UPLOADS_PER_SESSION = 5
+MAX_LARGE_UPLOADS_PER_SESSION = 2
+LARGE_UPLOAD_THRESHOLD = 5 * 1024 * 1024
+
+
+def require_login():
+    """Shared-password gate. Store only the PBKDF2 hash and salt in st.secrets."""
+    if st.session_state.get("authenticated") is True:
+        return
+    try:
+        auth_config = st.secrets["auth"]
+        expected_hash = str(auth_config["password_hash"]).strip().lower()
+        salt = bytes.fromhex(str(auth_config["password_salt"]).strip())
+        if len(salt) < 16 or len(expected_hash) != 64:
+            raise ValueError("Invalid authentication secret format.")
+    except Exception:
+        st.error("DataPilot access is not configured. Ask the app owner to configure Streamlit secrets.")
+        st.stop()
+    st.title("DataPilot · Sign in")
+    st.caption("Enter the access password provided by the app owner.")
+    password = st.text_input("Access password", type="password", key="login_password")
+    if st.button("Unlock DataPilot", type="primary"):
+        attempts = int(st.session_state.get("login_attempts", 0))
+        if attempts >= 5:
+            st.error("Too many attempts in this session. Start a new session or contact the app owner.")
+        else:
+            candidate = hashlib.pbkdf2_hmac(
+                "sha256", password.encode("utf-8"), salt, 600_000
+            ).hex()
+            if hmac.compare_digest(candidate, expected_hash):
+                st.session_state["authenticated"] = True
+                st.session_state["login_attempts"] = 0
+                st.rerun()
+            else:
+                st.session_state["login_attempts"] = attempts + 1
+                st.error("Incorrect password.")
+    st.stop()
+
+
+def enforce_session_upload_quota(file_bytes: bytes, filename: str) -> None:
+    """Best-effort per-session abuse limits; not a substitute for platform controls."""
+    digest = hashlib.sha256(filename.encode("utf-8") + b":" + file_bytes).hexdigest()
+    seen = st.session_state.setdefault("seen_uploads", [])
+    if digest in seen:
+        return
+    if len(seen) >= MAX_UPLOADS_PER_SESSION:
+        raise ValueError("This session has reached its upload limit. Start a new session later.")
+    large_count = int(st.session_state.get("large_upload_count", 0))
+    if len(file_bytes) > LARGE_UPLOAD_THRESHOLD and large_count >= MAX_LARGE_UPLOADS_PER_SESSION:
+        raise ValueError("This session allows up to two uploads larger than 5 MB.")
+    seen.append(digest)
+    if len(file_bytes) > LARGE_UPLOAD_THRESHOLD:
+        st.session_state["large_upload_count"] = large_count + 1
+
+
+require_login()
+if st.button("Sign out", key="sign_out"):
+    st.session_state["authenticated"] = False
+    st.rerun()
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
@@ -59,18 +122,39 @@ st.markdown("""
 """,unsafe_allow_html=True)
 
 def load_file(file):
-    raw=file.getvalue(); name=file.name.lower()
+    raw = file.getvalue()
+    name = Path(file.name).name.lower()
     validate_upload(name, raw)
     validate_file_content(name, raw)
+    enforce_session_upload_quota(raw, name)
     if name.endswith(".csv"):
-        for enc in ("utf-8","utf-8-sig","cp1252","latin-1"):
-            try: return pd.read_csv(io.BytesIO(raw),encoding=enc)
-            except UnicodeDecodeError: pass
-        raise ValueError("Unable to decode this CSV.")
-    if name.endswith(".xlsx"): return pd.read_excel(io.BytesIO(raw),engine="openpyxl")
-    if name.endswith(".xls"): return pd.read_excel(io.BytesIO(raw))
-    if name.endswith(".json"): return pd.read_json(io.BytesIO(raw))
-    raise ValueError("Supported: CSV, XLSX, XLS, JSON.")
+        last_error = None
+        for enc in ("utf-8", "utf-8-sig", "cp1252", "latin-1"):
+            try:
+                return pd.read_csv(
+                    io.BytesIO(raw), encoding=enc, engine="c",
+                    on_bad_lines="error", low_memory=True,
+                    nrows=MAX_CSV_ROWS + 1,
+                )
+            except UnicodeDecodeError as exc:
+                last_error = exc
+        raise ValueError("CSV encoding is not supported.") from last_error
+    if name.endswith(".xlsx"):
+        return pd.read_excel(
+            io.BytesIO(raw), engine="openpyxl",
+            nrows=MAX_CSV_ROWS + 1,
+            engine_kwargs={"read_only": True, "data_only": True},
+        )
+    if name.endswith(".xls"):
+        return pd.read_excel(
+            io.BytesIO(raw), engine="xlrd", nrows=MAX_CSV_ROWS + 1,
+        )
+    if name.endswith(".json"):
+        return pd.read_json(
+            io.BytesIO(raw), typ="frame", encoding="utf-8",
+            convert_dates=False, precise_float=True,
+        )
+    raise ValueError("Supported file types are CSV, XLSX, XLS and JSON.")
 
 def excel_export(df, profile, report):
     b=io.BytesIO()
@@ -84,22 +168,40 @@ def excel_export(df, profile, report):
 # Controls live in the main page, never in a sidebar.
 st.markdown('<div class="section">Start with your dataset</div>',unsafe_allow_html=True)
 u,d,privacy=st.columns([2.1,1,1.2],vertical_alignment="center")
-with u: upload=st.file_uploader("Drop a CSV, Excel or JSON file",type=["csv","xlsx","xls","json"])
+with u: upload=st.file_uploader("Drop a CSV, Excel or JSON file (max 25 MB)",type=["csv","xlsx","xls","json"], max_upload_size=25)
 with d: demo=st.button("✨ Explore demo data",use_container_width=True)
-with privacy: st.markdown('<div class="muted">Local analysis logic<br/>No API key · No paid AI<br/>CSV · XLSX · XLS · JSON</div>',unsafe_allow_html=True)
+with privacy: st.markdown('<div class="muted">Server-side session processing<br/>No app-level file storage<br/>CSV · XLSX · XLS · JSON</div>',unsafe_allow_html=True)
 if "demo" not in st.session_state: st.session_state.demo=False
 if demo: st.session_state.demo=True
 if upload is not None: st.session_state.demo=False
-df=None; source="demo_sales.csv"
+df = None
+source = "synthetic_demo_data"
 try:
-    if upload is not None: df=load_file(upload); source=upload.name
+    if upload is not None:
+        df = load_file(upload)
+        source = Path(upload.name).name
     elif st.session_state.demo:
-        p=Path(__file__).parent/"sample_messy_data.csv"
-        if p.exists(): df=pd.read_csv(p)
-        else:
-            df=pd.DataFrame({"Customer":[" aman ","RITA","Aman","Meera","Karan","Rita"],"City":["Delhi","Mumbai","Delhi","Pune","Delhi","Mumbai"],"Sales":["1200","500","1200","2400","99999",None],"Orders":[2,1,2,3,90,1],"Order Date":["2026-01-01","2026-01-02","2026-01-01","2026-01-04","2026-01-05",None]})
-except Exception as e:
-    st.error(f"Could not read file: {e}"); st.stop()
+        # Fabricated teaching data only: no real names, accounts or transaction records.
+        df = pd.DataFrame({
+            "sample_id": [f"SAMPLE-{i:03d}" for i in range(1, 13)],
+            "category": ["Alpha", "Beta", "Gamma", "Alpha", "Beta", "Gamma",
+                         "Alpha", "Beta", "Gamma", "Alpha", "Beta", "Gamma"],
+            "region": ["North", "South", "East", "West"] * 3,
+            "rating": [3, 4, 2, 5, None, 3, 4, 1, 5, 2, 4, 3],
+            "duration_days": [4, 7, 3, 8, 5, 6, 4, 120, 7, None, 5, 6],
+            "status": ["complete", "complete", "pending", "complete", "pending",
+                       "complete", "pending", "complete", "complete", "pending",
+                       "complete", "complete"],
+        })
+        df.loc[11, "category"] = " alpha "
+        df.loc[10, "region"] = None
+except ValueError as exc:
+    st.error(str(exc))
+    st.stop()
+except Exception:
+    st.error("We couldn't safely read that file. Check that it is valid, supported and within the upload limits.")
+    st.stop()
+
 if df is None:
     st.markdown('<div class="insight"><b>What DataPilot does</b><br/><span class="muted">Unlike a basic cleaner, DataPilot profiles your dataset, detects quality risks, flags statistical outliers, explains patterns, answers common data questions and exports a documented cleaning workflow.</span></div>',unsafe_allow_html=True)
     st.stop()
@@ -144,13 +246,13 @@ with right:
     st.plotly_chart(fig,use_container_width=True)
 
 st.markdown('<div class="section">Ask your data</div>',unsafe_allow_html=True)
-st.caption("Ask common questions in plain English. Answers are computed from your uploaded dataset locally; no external AI model is used.")
+st.caption("Ask common questions in plain English. Analysis runs on the Streamlit Cloud server during this session; no external AI model is used.")
 qcol,askcol=st.columns([4,1])
 with qcol: question=st.text_input("Your question",placeholder="e.g. What is the average sales? Which columns have missing values?")
 with askcol:
     st.write(""); ask=st.button("Ask DataPilot",type="primary",use_container_width=True)
 if ask:
-    st.info(answer_question(df, question))
+    st.text(answer_question(df, question))
 st.caption("Try: How many rows? · Show missing values · Any duplicates? · What is the average revenue? · Show correlations")
 
 st.markdown('<div class="section">Explore your data</div>',unsafe_allow_html=True)
@@ -227,4 +329,4 @@ with t4:
     z3.download_button("🧾 JSON audit report",json.dumps(audit,indent=2,default=str),file_name="datapilot_audit.json",mime="application/json",use_container_width=True)
     st.json(audit)
 st.markdown("---")
-st.markdown('<div class="muted">DataPilot uses local, explainable statistical logic instead of a paid cloud AI API. Uploaded data is processed by this hosted app; avoid uploading confidential or regulated information. Statistical outliers may be valid observations.</div>',unsafe_allow_html=True)
+st.markdown('<div class="muted">Uploads are processed on Streamlit Cloud servers during your current session. DataPilot does not intentionally save uploaded files to persistent app storage. Streamlit Cloud infrastructure may process operational metadata. This is a public-hosted service: do not upload sensitive, confidential, personal, financial, medical or regulated data. Statistical outliers may be valid observations.</div>',unsafe_allow_html=True)
