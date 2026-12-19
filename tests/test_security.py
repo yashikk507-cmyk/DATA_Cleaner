@@ -32,6 +32,12 @@ def test_accepts_small_csv_and_content_validation():
     validate_file_content("data.csv", raw)
 
 
+def test_rejects_malformed_csv_quoting():
+    raw = b'name,value\n"unterminated,1\n'
+    with pytest.raises(ValueError, match="CSV structure is invalid"):
+        validate_file_content("malformed.csv", raw)
+
+
 def test_rejects_csv_null_bytes():
     with pytest.raises(ValueError, match="null bytes"):
         validate_file_content("bad.csv", b"name,value\nA,\x00B")
