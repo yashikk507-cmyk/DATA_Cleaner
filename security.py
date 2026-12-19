@@ -111,7 +111,7 @@ def _validate_csv_shape(raw: bytes) -> None:
     if text is None:
         raise ValueError("CSV text encoding is not supported.")
     try:
-        reader = csv.reader(io.StringIO(text, newline=""))
+        reader = csv.reader(io.StringIO(text, newline=""), strict=True)
         for row_number, row in enumerate(reader, start=1):
             if len(row) > MAX_CSV_COLUMNS:
                 raise ValueError("CSV exceeds the 200-column safety limit.")
