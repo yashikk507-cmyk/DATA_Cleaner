@@ -189,8 +189,10 @@ def safe_export_dataframe(df):
         return value
 
     for column in safe.columns:
-        if safe[column].dtype == object or str(safe[column].dtype) in {"string", "category"}:
-            safe[column] = safe[column].astype(object).map(neutralise)
+        # Map every column: pandas 3 infers plain text as the dedicated "str"
+        # dtype, which is not covered by the older object/string checks.
+        # neutralise leaves non-string values unchanged, preserving numeric data.
+        safe[column] = safe[column].map(neutralise)
     return safe
 
 def validate_dataframe_size(df) -> None:
