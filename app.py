@@ -65,6 +65,8 @@ div[data-testid="stTabs"] button[aria-selected="true"]{color:#ed5264;border-bott
 .st-key-demo_data_button button{background:transparent!important;color:#cbd8f3!important;border:1px solid rgba(121,165,255,.45)!important;box-shadow:none!important}
 .st-key-demo_data_button button:hover{background:rgba(121,165,255,.08)!important;color:#f3f4f8!important;border-color:rgba(121,165,255,.7)!important;filter:none}
 .st-key-demo_data_button button:focus{color:#f3f4f8!important;border:1px solid rgba(121,165,255,.7)!important;box-shadow:0 0 0 3px rgba(121,165,255,.13)!important}
+.privacy-badges{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:.85rem 0 .25rem}
+.privacy-badges span{display:inline-flex;align-items:center;padding:7px 12px;border:1px solid #3a4d6b;border-radius:999px;background:rgba(255,255,255,.06);color:#cbd8f3;font-size:.85rem;font-weight:650;line-height:1.4}
 [data-testid="stFileUploader"]{background:#111d32;border:1.5px dashed #405579;border-radius:18px;padding:15px}
 [data-testid="stFileUploader"] section{background:transparent}
 [data-testid="stFileUploader"] button{border-radius:10px}
@@ -170,10 +172,10 @@ def excel_export(df, profile, report):
 
 # Controls live in the main page, never in a sidebar.
 st.markdown('<div class="section">Start with your dataset</div>',unsafe_allow_html=True)
-u,d,privacy=st.columns([2.1,1,1.2],vertical_alignment="center")
+u,d=st.columns([2.1,1],vertical_alignment="center")
 with u: upload=st.file_uploader("Drop a CSV, Excel or JSON file (max 25 MB)",type=["csv","xlsx","xls","json"], max_upload_size=25)
 with d: demo=st.button("✨ Explore demo data",key="demo_data_button",type="secondary",use_container_width=True)
-with privacy: st.markdown('<div class="muted">Server-side session processing<br/>No app-level file storage<br/>CSV · XLSX · XLS · JSON</div>',unsafe_allow_html=True)
+st.markdown('<div class="privacy-badges"><span>Server-side session processing</span><span>No app-level file storage</span></div>',unsafe_allow_html=True)
 if "demo" not in st.session_state: st.session_state.demo=False
 if demo: st.session_state.demo=True
 if upload is not None: st.session_state.demo=False
