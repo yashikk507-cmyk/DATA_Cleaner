@@ -62,6 +62,9 @@ div[data-testid="stTabs"] button[aria-selected="true"]{color:#ed5264;border-bott
 .stButton>button,.stDownloadButton>button{border:0;border-radius:16px;min-height:3rem;font-weight:750;background:#d64052;color:white;box-shadow:0 8px 20px rgba(214,64,82,.18);transition:transform .18s ease,filter .18s ease}
 .stButton>button:hover,.stDownloadButton>button:hover{border:0;color:white;filter:brightness(1.08);transform:translateY(-1px)}
 .stButton>button:focus,.stDownloadButton>button:focus{color:white;border:0}
+.st-key-demo_data_button button{background:transparent!important;color:#cbd8f3!important;border:1px solid rgba(121,165,255,.45)!important;box-shadow:none!important}
+.st-key-demo_data_button button:hover{background:rgba(121,165,255,.08)!important;color:#f3f4f8!important;border-color:rgba(121,165,255,.7)!important;filter:none}
+.st-key-demo_data_button button:focus{color:#f3f4f8!important;border:1px solid rgba(121,165,255,.7)!important;box-shadow:0 0 0 3px rgba(121,165,255,.13)!important}
 [data-testid="stFileUploader"]{background:#111d32;border:1.5px dashed #405579;border-radius:18px;padding:15px}
 [data-testid="stFileUploader"] section{background:transparent}
 [data-testid="stFileUploader"] button{border-radius:10px}
@@ -169,7 +172,7 @@ def excel_export(df, profile, report):
 st.markdown('<div class="section">Start with your dataset</div>',unsafe_allow_html=True)
 u,d,privacy=st.columns([2.1,1,1.2],vertical_alignment="center")
 with u: upload=st.file_uploader("Drop a CSV, Excel or JSON file (max 25 MB)",type=["csv","xlsx","xls","json"], max_upload_size=25)
-with d: demo=st.button("✨ Explore demo data",use_container_width=True)
+with d: demo=st.button("✨ Explore demo data",key="demo_data_button",type="secondary",use_container_width=True)
 with privacy: st.markdown('<div class="muted">Server-side session processing<br/>No app-level file storage<br/>CSV · XLSX · XLS · JSON</div>',unsafe_allow_html=True)
 if "demo" not in st.session_state: st.session_state.demo=False
 if demo: st.session_state.demo=True
